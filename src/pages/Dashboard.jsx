@@ -1,0 +1,459 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import Toast from '../components/Toast';
+import LoadingSpinner from '../components/LoadingSpinner';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+
+function Dashboard() {
+    const [user, setUser] = useState(null);
+    const [lessons, setLessons] = useState([]);
+    const [instructorLessons, setInstructorLessons] = useState([]);
+
+    const [instructorRating, setInstructorRating] = useState(0);
+    const [totalReviews, setTotalReviews] = useState(0);
+    const [instructorReviews, setInstructorReviews] = useState([]);
+
+    const [adminStats, setAdminStats] = useState(null);
+    const [recentBookings, setRecentBookings] = useState([]);
+    const [chartData, setChartData] = useState([]);
+
+    const [isLoading, setIsLoading] = useState(true);
+    const [toast, setToast] = useState(null);
+    const [lessonToDelete, setLessonToDelete] = useState(null);
+    const navigate = useNavigate();
+
+    const API_URL = import.meta.env.VITE_API_URL || '';
+
+    useEffect(() => {
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+            const parsedUser = JSON.parse(storedUser);
+            setUser(parsedUser);
+
+            if (parsedUser.role === 'student') {
+                fetchStudentLessons(parsedUser.id);
+            } else if (parsedUser.role === 'instructor') {
+                fetchInstructorLessons(parsedUser.name);
+            } else if (parsedUser.role === 'admin') {
+                fetchAdminData();
+            } else {
+                setIsLoading(false);
+            }
+        } else {
+            navigate('/login');
+        }
+    }, [navigate]);
+
+    // --- FETCH FUNCTIONS ---
+    const fetchStudentLessons = (userId) => {
+        fetch(`${API_URL}/backend/lessons/get_lessons.php?user_id=${userId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') setLessons(data.lessons);
+            })
+            .catch(err => console.error("Error fetching lessons:", err))
+            .finally(() => setIsLoading(false));
+    };
+
+    const fetchInstructorLessons = (instructorName) => {
+        fetch(`${API_URL}/backend/lessons/get_instructor_lessons.php?instructor_name=${encodeURIComponent(instructorName)}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    setInstructorLessons(data.lessons);
+                    setInstructorRating(data.average_rating);
+                    setTotalReviews(data.total_reviews);
+                    setInstructorReviews(data.reviews);
+                }
+            })
+            .catch(err => console.error("Error fetching instructor lessons:", err))
+            .finally(() => setIsLoading(false));
+    };
+
+    const fetchAdminData = () => {
+        fetch(`${API_URL}/backend/lessons/get_admin_stats.php`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    setAdminStats(data.stats);
+                    setRecentBookings(data.recentBookings);
+                    setChartData(data.chartData);
+                }
+            })
+            .catch(err => console.error("Error fetching admin data:", err))
+            .finally(() => setIsLoading(false));
+    };
+
+    // --- ACTIONS ---
+    const confirmCancel = async () => {
+        if (!lessonToDelete) return;
+        try {
+            const response = await fetch(`${API_URL}/backend/lessons/cancel_lesson.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lesson_id: lessonToDelete.id })
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+                setLessons(lessons.filter(lesson => lesson.id !== lessonToDelete.id));
+                setToast({ message: "Lesson cancelled successfully.", type: "success" });
+            } else {
+                setToast({ message: result.message, type: "error" });
+            }
+        } catch (error) {
+            setToast({ message: "Could not connect to server.", type: "error" });
+        } finally {
+            setLessonToDelete(null);
+        }
+    };
+
+    const handleInstructorComplete = async (lessonId) => {
+        try {
+            const response = await fetch(`${API_URL}/backend/lessons/complete_lesson.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lesson_id: lessonId })
+            });
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                setInstructorLessons(instructorLessons.map(lesson =>
+                    lesson.id === lessonId ? { ...lesson, status: 'Completed' } : lesson
+                ));
+                setToast({ message: "Lesson marked as completed!", type: "success" });
+            } else {
+                setToast({ message: result.message, type: "error" });
+            }
+        } catch (error) {
+            setToast({ message: "Could not connect to server.", type: "error" });
+        }
+    };
+
+    const handleLogout = () => {
+        localStorage.removeItem('user');
+        navigate('/login');
+    };
+
+    if (!user || isLoading) return <LoadingSpinner />;
+
+    const DashboardHeader = ({ title, subtitle, icon }) => (
+        <div className="dashboard-header">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                <div style={{
+                    width: '65px', height: '65px', borderRadius: '50%', overflow: 'hidden',
+                    background: '#e2e8f0', border: '3px solid #16a36a', flexShrink: 0
+                }}>
+                    {user.avatar ? (
+                        <img
+                            src={`${API_URL}/backend/uploads/${user.avatar}`}
+                            alt="Avatar"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                    ) : (
+                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>👤</div>
+                    )}
+                </div>
+                <div>
+                    <h1 style={{ margin: 0, fontSize: '28px', color: '#123b70' }}>{title} {icon}</h1>
+                    <p style={{ color: '#64748b', marginTop: '5px', fontSize: '14px' }}>{subtitle}</p>
+                </div>
+            </div>
+            <button onClick={handleLogout} className="logout-btn">Logout</button>
+        </div>
+    );
+
+    // ==========================================
+    // --- ADMIN DASHBOARD VIEW ---
+    // ==========================================
+    if (user.role === 'admin') {
+        return (
+            <div className="dashboard-container">
+                {toast && <div className="toast-container"><Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /></div>}
+
+                <div className="sidebar">
+                    <h2>SmartDrive</h2>
+                    <div className="sidebar-nav">
+                        <Link to="/dashboard" className="active">Admin Overview</Link>
+                        <Link to="/manage-users">Manage Users</Link>
+                        <Link to="/manage-documents">Student Docs 📄</Link> {/* NEW LINK */}
+                        <Link to="/settings">Settings</Link>
+                    </div>
+                </div>
+
+                <div className="dashboard-content">
+                    <DashboardHeader title={`Admin Portal, ${user.name}!`} subtitle="School Management Dashboard" icon="👑" />
+
+                    <div className="dashboard-cards">
+                        <div className="dash-card" style={{ borderTop: '4px solid #3b82f6' }}>
+                            <h3>🎓 Total Students</h3>
+                            <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{adminStats?.students || 0}</h2>
+                        </div>
+                        <div className="dash-card" style={{ borderTop: '4px solid #16a36a' }}>
+                            <h3>👨‍🏫 Total Instructors</h3>
+                            <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{adminStats?.instructors || 0}</h2>
+                        </div>
+                        <div className="dash-card" style={{ borderTop: '4px solid #f59e0b' }}>
+                            <h3>📅 Total Lessons</h3>
+                            <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{adminStats?.lessons || 0}</h2>
+                        </div>
+                    </div>
+
+                    <div className="dash-card" style={{ marginTop: '30px', gridColumn: '1 / -1' }}>
+                        <h3>📊 Lessons per Instructor</h3>
+                        <div style={{ width: '100%', height: 300, marginTop: '20px' }}>
+                            <ResponsiveContainer>
+                                <BarChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                    <XAxis dataKey="instructor_name" tick={{fill: '#64748b'}} />
+                                    <YAxis allowDecimals={false} tick={{fill: '#64748b'}} />
+                                    <Tooltip cursor={{fill: '#f8fafc'}} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                                    <Bar dataKey="bookings" fill="#16a36a" radius={[4, 4, 0, 0]} barSize={40} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    <div className="dash-card" style={{ marginTop: '30px', gridColumn: '1 / -1' }}>
+                        <h3>📋 Recent Bookings (School Wide)</h3>
+                        <div style={{ overflowX: 'auto', marginTop: '15px' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                                <thead>
+                                <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b', fontSize: '14px' }}>
+                                    <th style={{ padding: '10px' }}>Student</th>
+                                    <th style={{ padding: '10px' }}>Instructor</th>
+                                    <th style={{ padding: '10px' }}>Date & Time</th>
+                                    <th style={{ padding: '10px' }}>Status</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {recentBookings.length === 0 ? (
+                                    <tr><td colSpan="4" style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>No bookings found.</td></tr>
+                                ) : (
+                                    recentBookings.map((booking) => (
+                                        <tr key={booking.id} style={{ borderBottom: '1px solid #e2e8f0', fontSize: '14px' }}>
+                                            <td style={{ padding: '10px', fontWeight: 'bold', color: '#123b70' }}>{booking.student_name}</td>
+                                            <td style={{ padding: '10px', color: '#16a36a', fontWeight: 'bold' }}>{booking.instructor_name}</td>
+                                            <td style={{ padding: '10px', color: '#64748b' }}>
+                                                {new Date(booking.lesson_date).toLocaleDateString()} at {new Date(booking.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            </td>
+                                            <td style={{ padding: '10px' }}>
+                                                    <span style={{ background: booking.status === 'Completed' ? '#e0f2fe' : '#dcfce7', color: booking.status === 'Completed' ? '#0284c7' : '#16a34a', padding: '3px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold' }}>
+                                                        {booking.status}
+                                                    </span>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // --- INSTRUCTOR DASHBOARD VIEW ---
+    // ==========================================
+    if (user.role === 'instructor') {
+        const upcomingLessons = instructorLessons.filter(l => l.status === 'Scheduled');
+        const completedLessons = instructorLessons.filter(l => l.status === 'Completed');
+        const uniqueStudents = [...new Set(instructorLessons.map(l => l.student_name))];
+
+        return (
+            <div className="dashboard-container">
+                {toast && <div className="toast-container"><Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /></div>}
+
+                <div className="sidebar">
+                    <h2>SmartDrive</h2>
+                    <div className="sidebar-nav">
+                        <Link to="/dashboard" className="active">Instructor Overview</Link>
+                        <Link to="/manage-documents">Student Docs 📄</Link> {/* NEW LINK */}
+                        <Link to="/settings">Settings</Link>
+                    </div>
+                </div>
+                <div className="dashboard-content">
+                    <DashboardHeader title={`Instructor Portal, ${user.name}!`} subtitle={`Logged in as: ${user.email}`} icon="👨‍🏫" />
+
+                    <div className="dashboard-cards">
+                        <div className="dash-card">
+                            <h3>📅 Upcoming Lessons</h3>
+                            {upcomingLessons.length === 0 ? (
+                                <p>You have no upcoming lessons scheduled.</p>
+                            ) : (
+                                <ul style={{ listStyleType: 'none', padding: 0, marginTop: '10px' }}>
+                                    {upcomingLessons.map((lesson) => (
+                                        <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <div>
+                                                <strong style={{ color: '#16a36a' }}>{lesson.student_name}</strong><br/>
+                                                <span style={{ fontSize: '12px', color: '#64748b' }}>
+                                                    {new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} {' - '}
+                                                    {lesson.end_time ? new Date(lesson.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                                                </span>
+                                            </div>
+                                            <button onClick={() => handleInstructorComplete(lesson.id)} className="btn-secondary" style={{ padding: '5px 10px', fontSize: '12px' }}>Complete</button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+
+                        <div className="dash-card">
+                            <h3>📜 Teaching History</h3>
+                            {completedLessons.length === 0 ? (
+                                <p>You haven't completed any lessons yet.</p>
+                            ) : (
+                                <ul style={{ listStyleType: 'none', padding: 0, marginTop: '10px', maxHeight: '250px', overflowY: 'auto' }}>
+                                    {completedLessons.map((lesson) => (
+                                        <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                <div>
+                                                    <strong style={{ color: '#123b70' }}>{lesson.student_name}</strong><br/>
+                                                    <span style={{ fontSize: '12px', color: '#64748b' }}>
+                                                        {new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} {' - '}
+                                                        {lesson.end_time ? new Date(lesson.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                                                    </span>
+                                                </div>
+                                                <span style={{ background: '#e0f2fe', color: '#0284c7', padding: '3px 8px', borderRadius: '10px', fontSize: '10px', fontWeight: 'bold' }}>Done</span>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+
+                        <div className="dash-card" style={{ borderTop: '4px solid #f59e0b' }}>
+                            <h3>⭐ My Rating</h3>
+                            <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>
+                                {instructorRating} <span style={{ fontSize: '16px', color: '#64748b' }}>/ 5.0</span>
+                            </h2>
+                            <p style={{ color: '#f59e0b', fontSize: '20px' }}>
+                                {'★'.repeat(Math.round(instructorRating))}{'☆'.repeat(5 - Math.round(instructorRating))}
+                            </p>
+                            <p style={{ fontSize: '12px', color: '#64748b' }}>Based on {totalReviews} review{totalReviews !== 1 ? 's' : ''}</p>
+                        </div>
+
+                        <div className="dash-card">
+                            <h3>🎓 My Students</h3>
+                            {uniqueStudents.length === 0 ? (
+                                <p>You currently have no assigned students.</p>
+                            ) : (
+                                <ul style={{ listStyleType: 'none', padding: 0, marginTop: '10px' }}>
+                                    {uniqueStudents.map((student, index) => (
+                                        <li key={index} style={{ marginBottom: '8px', fontSize: '14px', color: '#334155' }}>👤 {student}</li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+
+                        <div className="dash-card" style={{ gridColumn: '1 / -1' }}>
+                            <h3>💬 Student Feedback</h3>
+                            {instructorReviews.length === 0 ? (
+                                <p>No written feedback yet.</p>
+                            ) : (
+                                <div style={{ maxHeight: '250px', overflowY: 'auto', marginTop: '10px' }}>
+                                    {instructorReviews.map((review, index) => (
+                                        <div key={index} style={{ padding: '15px 0', borderBottom: '1px solid #e2e8f0' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
+                                                <strong style={{ color: '#123b70' }}>{review.student_name}</strong>
+                                                <span style={{ color: '#f59e0b', fontSize: '14px' }}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span>
+                                            </div>
+                                            <p style={{ color: '#64748b', fontSize: '14px', fontStyle: 'italic' }}>"{review.comment || 'No comment provided.'}"</p>
+                                            <span style={{ fontSize: '11px', color: '#94a3b8' }}>{new Date(review.created_at).toLocaleDateString()}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    // ==========================================
+    // --- STUDENT DASHBOARD VIEW ---
+    // ==========================================
+    const totalLessons = lessons.length;
+    const completedLessons = lessons.filter(l => l.status === 'Completed').length;
+    const progressPercentage = totalLessons === 0 ? 0 : Math.round((completedLessons / totalLessons) * 100);
+
+    return (
+        <div className="dashboard-container">
+            {toast && <div className="toast-container"><Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /></div>}
+
+            {lessonToDelete && (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <h3>Cancel Lesson?</h3>
+                        <p>Are you sure you want to cancel your lesson with <strong>{lessonToDelete.instructor_name}</strong> on {new Date(lessonToDelete.lesson_date).toLocaleString()}?</p>
+                        <div className="modal-actions">
+                            <button className="btn-secondary" onClick={() => setLessonToDelete(null)}>Keep It</button>
+                            <button className="btn-danger" onClick={confirmCancel}>Yes, Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <div className="sidebar">
+                <h2>SmartDrive</h2>
+                <div className="sidebar-nav">
+                    <Link to="/dashboard" className="active">Overview</Link>
+                    <Link to="/book-lesson">Book a Lesson</Link>
+                    <Link to="/my-lessons">My Lessons</Link>
+                    <Link to="/learner-prep">Learner Prep 🎓</Link>
+                    <Link to="/settings">Settings</Link>
+                </div>
+            </div>
+
+            <div className="dashboard-content">
+                <DashboardHeader title={`Welcome back, ${user.name}!`} subtitle={`Logged in as: ${user.email}`} icon="🚗" />
+
+                <div className="dashboard-cards">
+                    <div className="dash-card">
+                        <h3>📅 Upcoming Lessons</h3>
+                        {lessons.filter(l => l.status === 'Scheduled').length === 0 ? (
+                            <p>You have no upcoming lessons scheduled. Book one today!</p>
+                        ) : (
+                            <ul style={{ listStyleType: 'none', padding: 0, marginTop: '10px' }}>
+                                {lessons.filter(l => l.status === 'Scheduled').map((lesson) => (
+                                    <li key={lesson.id} style={{ marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <div>
+                                            <strong style={{ color: '#16a36a' }}>{lesson.instructor_name}</strong><br/>
+                                            <span style={{ fontSize: '14px', color: '#64748b' }}>
+                                                {new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} {' - '}
+                                                {lesson.end_time ? new Date(lesson.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A'}
+                                            </span>
+                                        </div>
+                                        <button onClick={() => setLessonToDelete(lesson)} style={{ background: '#ef4444', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '5px', cursor: 'pointer', fontSize: '12px' }}>Cancel</button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+
+                    <div className="dash-card">
+                        <h3>📈 Progress</h3>
+                        <p>You have completed <strong>{completedLessons}</strong> out of <strong>{totalLessons}</strong> total lessons.</p>
+                        <div style={{ width: '100%', background: '#e2e8f0', borderRadius: '10px', marginTop: '15px', height: '10px' }}>
+                            <div style={{ width: `${progressPercentage}%`, background: '#16a36a', borderRadius: '10px', height: '10px', transition: '0.3s' }}></div>
+                        </div>
+                        <p style={{ textAlign: 'right', marginTop: '5px', fontSize: '12px', fontWeight: 'bold', color: '#16a36a' }}>{progressPercentage}%</p>
+                    </div>
+
+                    <div className="dash-card">
+                        <h3>👨‍🏫 Your Instructor</h3>
+                        {lessons.filter(l => l.status === 'Scheduled').length > 0 ? (
+                            <p>Your next lesson is with <strong style={{ color: '#16a36a', fontSize: '16px' }}>{lessons.filter(l => l.status === 'Scheduled')[0].instructor_name}</strong>.</p>
+                        ) : (
+                            <p>No upcoming lessons. Book a lesson to see your instructor here.</p>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default Dashboard;

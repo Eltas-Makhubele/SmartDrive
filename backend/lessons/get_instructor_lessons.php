@@ -1,0 +1,65 @@
+<?php
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+
+header("Access-Control-Allow-Origin: *");
+header("Content-Type: application/json");
+
+require_once '../config/database.php';
+
+$instructor_name = isset($_GET['instructor_name']) ? $_GET['instructor_name'] : null;
+
+if ($instructor_name) {
+    try {
+        /** @var PDO $pdo */
+
+        // 1. Fetch the lessons
+        $query = "SELECT l.id, l.lesson_date, l.end_time, l.status, u.name AS student_name 
+                  FROM lessons l 
+                  JOIN users u ON l.user_id = u.id 
+                  WHERE l.instructor_name = :instructor_name 
+                  ORDER BY l.lesson_date ASC";
+
+        $stmt = $pdo->prepare($query);
+        $stmt->bindParam(':instructor_name', $instructor_name);
+        $stmt->execute();
+        $lessons = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // 2. Fetch the average rating
+        $ratingQuery = "SELECT AVG(rating) as average_rating, COUNT(id) as total_reviews 
+                        FROM reviews 
+                        WHERE instructor_name = :instructor_name";
+        $ratingStmt = $pdo->prepare($ratingQuery);
+        $ratingStmt->bindParam(':instructor_name', $instructor_name);
+        $ratingStmt->execute();
+        $ratingData = $ratingStmt->fetch(PDO::FETCH_ASSOC);
+
+        $average_rating = $ratingData['average_rating'] ? round($ratingData['average_rating'], 1) : 0;
+        $total_reviews = $ratingData['total_reviews'];
+
+        // 3. NEW: Fetch the actual written reviews
+        $reviewsQuery = "SELECT r.rating, r.comment, r.created_at, u.name AS student_name 
+                         FROM reviews r 
+                         JOIN users u ON r.student_id = u.id 
+                         WHERE r.instructor_name = :instructor_name 
+                         ORDER BY r.created_at DESC";
+        $reviewsStmt = $pdo->prepare($reviewsQuery);
+        $reviewsStmt->bindParam(':instructor_name', $instructor_name);
+        $reviewsStmt->execute();
+        $reviews = $reviewsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            "status" => "success",
+            "lessons" => $lessons,
+            "average_rating" => $average_rating,
+            "total_reviews" => $total_reviews,
+            "reviews" => $reviews // Send the array of reviews!
+        ]);
+
+    } catch (PDOException $e) {
+        echo json_encode(["status" => "error", "message" => "Database error: " . $e->getMessage()]);
+    }
+} else {
+    echo json_encode(["status" => "error", "message" => "Instructor name is required."]);
+}
+?>
