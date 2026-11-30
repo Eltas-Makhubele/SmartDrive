@@ -7,19 +7,21 @@ header("Access-Control-Allow-Headers: Content-Type");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Content-Type: application/json");
 
-// Handle preflight request from browser
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit(0);
-}
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { exit(0); }
 
 require_once '../config/database.php';
+
+// Create a log file to catch hidden errors
+$logFile = __DIR__ . '/upload_debug.log';
+file_put_contents($logFile, "--- New Upload Attempt: " . date('Y-m-d H:i:s') . " ---\n", FILE_APPEND);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user_id = isset($_POST['user_id']) ? $_POST['user_id'] : null;
     $doc_type = isset($_POST['doc_type']) ? $_POST['doc_type'] : null;
 
     if (!$user_id || !$doc_type) {
-        echo json_encode(["status" => "error", "message" => "User ID and Document Type are required."]);
+        file_put_contents($logFile, "Missing user_id or doc_type\n", FILE_APPEND);
+        echo json_encode(["status" => "error", "message" => "Missing data."]);
         exit;
     }
 
@@ -33,17 +35,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (in_array($fileExtension, $allowedfileExtensions)) {
             $newFileName = 'doc_' . $user_id . '_' . time() . '.' . $fileExtension;
 
-            // CORRECTED PATH: Go up one level to 'backend', then into 'uploads/documents/'
-            $uploadFileDir = '../uploads/documents/';
+            // The absolute safest path
+            $uploadFileDir = realpath(__DIR__ . '/../') . '/uploads/documents/';
 
-            // Check if directory exists, if not try to create it
+            file_put_contents($logFile, "Target Directory: $uploadFileDir\n", FILE_APPEND);
+
             if (!is_dir($uploadFileDir)) {
-                mkdir($uploadFileDir, 0777, true);
+                file_put_contents($logFile, "Directory does not exist. Attempting to create...\n", FILE_APPEND);
+                if (!mkdir($uploadFileDir, 0777, true)) {
+                    file_put_contents($logFile, "FAILED to create directory.\n", FILE_APPEND);
+                }
             }
 
             $dest_path = $uploadFileDir . $newFileName;
 
             if(move_uploaded_file($fileTmpPath, $dest_path)) {
+                file_put_contents($logFile, "File moved successfully to: $dest_path\n", FILE_APPEND);
                 try {
                     /** @var PDO $pdo */
                     $query = "INSERT INTO learner_documents (user_id, doc_type, file_name) VALUES (:user_id, :doc_type, :file_name)";
@@ -53,22 +60,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->bindParam(':file_name', $newFileName);
 
                     if ($stmt->execute()) {
+                        file_put_contents($logFile, "Database insert successful.\n", FILE_APPEND);
                         echo json_encode(["status" => "success", "message" => "Document uploaded successfully!"]);
                     } else {
-                        echo json_encode(["status" => "error", "message" => "Failed to save document to database."]);
+                        file_put_contents($logFile, "Database execute failed.\n", FILE_APPEND);
+                        echo json_encode(["status" => "error", "message" => "Database error."]);
                     }
                 } catch (PDOException $e) {
-                    echo json_encode(["status" => "error", "message" => "Database error: " . $e->getMessage()]);
+                    file_put_contents($logFile, "PDO Exception: " . $e->getMessage() . "\n", FILE_APPEND);
+                    echo json_encode(["status" => "error", "message" => "Database exception."]);
                 }
             } else {
-                echo json_encode(["status" => "error", "message" => "Error moving uploaded file. Check folder permissions."]);
+                file_put_contents($logFile, "FAILED move_uploaded_file. Check folder permissions.\n", FILE_APPEND);
+                echo json_encode(["status" => "error", "message" => "Error moving file. Check permissions."]);
             }
         } else {
-            echo json_encode(["status" => "error", "message" => "Invalid file type. Only JPG, PNG, and PDF are allowed."]);
+            file_put_contents($logFile, "Invalid file type: $fileExtension\n", FILE_APPEND);
+            echo json_encode(["status" => "error", "message" => "Invalid file type."]);
         }
     } else {
         $errorMsg = isset($_FILES['document']) ? $_FILES['document']['error'] : 'No file sent';
-        echo json_encode(["status" => "error", "message" => "Upload error code: " . $errorMsg . ". The file might be too large."]);
+        file_put_contents($logFile, "Upload Error Code: $errorMsg\n", FILE_APPEND);
+        echo json_encode(["status" => "error", "message" => "Upload error code: " . $errorMsg]);
     }
 }
 ?>

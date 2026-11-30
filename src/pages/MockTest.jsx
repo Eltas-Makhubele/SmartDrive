@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import LoadingSpinner from '../components/LoadingSpinner';
 
-// --- K53 Question Bank (Keep your existing 64 questions here) ---
+// --- K53 Question Bank (64 Questions) ---
 const rulesOfTheRoad = [
     { id: 1, question: "What is the maximum speed limit in a residential area in South Africa?", options: ["40 km/h", "60 km/h", "80 km/h", "100 km/h"], correctAnswer: "60 km/h", explanation: "The general speed limit in urban/residential areas is 60 km/h unless otherwise indicated." },
     { id: 2, question: "When are you allowed to overtake another vehicle on the left?", options: ["Never", "If the car in front is turning right", "On a single-lane road", "If you are in a hurry"], correctAnswer: "If the car in front is turning right", explanation: "You may pass on the left only if the vehicle ahead is signaling to turn right, or in specific multi-lane situations." },
@@ -161,7 +161,7 @@ function MockTest() {
 
                 <div className="login-card" style={{ margin: '0 auto', maxWidth: '650px', textAlign: 'left', boxShadow: '0 10px 30px rgba(0,0,0,0.08)' }}>
 
-                    {/* PROFESSIONAL START SCREEN */}
+                    {/* START SCREEN */}
                     {!testStarted && !showResult ? (
                         <div>
                             <div style={{ textAlign: 'center', marginBottom: '30px' }}>
