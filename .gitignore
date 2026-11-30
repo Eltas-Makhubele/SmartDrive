@@ -1,4 +1,3 @@
-
 # Logs
 logs
 *.log
@@ -32,3 +31,7 @@ dist-ssr/
 
 # IntelliJ project files
 *.iml
+
+# Backend uploads (ignore user images/PDFs but keep the folder structure)
+backend/uploads/*
+!backend/uploads/.gitkeep
