@@ -12,7 +12,7 @@ function Dashboard() {
     const [instructorRating, setInstructorRating] = useState(0);
     const [totalReviews, setTotalReviews] = useState(0);
     const [instructorReviews, setInstructorReviews] = useState([]);
-    const [instructorEarnings, setInstructorEarnings] = useState(0); // NEW: Earnings state
+    const [instructorEarnings, setInstructorEarnings] = useState(0);
 
     const [adminStats, setAdminStats] = useState(null);
     const [recentBookings, setRecentBookings] = useState([]);
@@ -64,7 +64,7 @@ function Dashboard() {
                     setInstructorRating(data.average_rating);
                     setTotalReviews(data.total_reviews);
                     setInstructorReviews(data.reviews);
-                    setInstructorEarnings(data.total_earnings); // Capture earnings
+                    setInstructorEarnings(data.total_earnings);
                 }
             })
             .catch(err => console.error("Error fetching instructor lessons:", err))
@@ -177,7 +177,37 @@ function Dashboard() {
                 </div>
 
                 <div className="dashboard-content">
-                    <DashboardHeader title={`Admin Portal, ${user.name}!`} subtitle="School Management Dashboard" icon="👑" />
+                    {/* UPDATED ADMIN HEADER WITH EXPORT BUTTON */}
+                    <div className="dashboard-header">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                            <div style={{
+                                width: '65px', height: '65px', borderRadius: '50%', overflow: 'hidden',
+                                background: '#e2e8f0', border: '3px solid #16a36a', flexShrink: 0
+                            }}>
+                                {user.avatar ? (
+                                    <img src={`${API_URL}/backend/uploads/${user.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                ) : (
+                                    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>👤</div>
+                                )}
+                            </div>
+                            <div>
+                                <h1 style={{ margin: 0, fontSize: '28px', color: '#123b70' }}>Admin Portal, {user.name}! 👑</h1>
+                                <p style={{ color: '#64748b', marginTop: '5px', fontSize: '14px' }}>School Management Dashboard</p>
+                            </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                            <a
+                                href={`${API_URL}/backend/lessons/export_reports.php`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="primary-button"
+                                style={{ textDecoration: 'none', background: '#3b82f6', display: 'inline-block' }}
+                            >
+                                Export CSV 📊
+                            </a>
+                            <button onClick={handleLogout} className="logout-btn">Logout</button>
+                        </div>
+                    </div>
 
                     <div className="dashboard-cards">
                         <div className="dash-card" style={{ borderTop: '4px solid #3b82f6' }}>
@@ -192,7 +222,6 @@ function Dashboard() {
                             <h3>📅 Total Lessons</h3>
                             <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{adminStats?.lessons || 0}</h2>
                         </div>
-                        {/* NEW: Admin Revenue Card */}
                         <div className="dash-card" style={{ borderTop: '4px solid #8b5cf6' }}>
                             <h3>💰 Total Revenue</h3>
                             <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>R {adminStats?.revenue || 0}</h2>
@@ -335,7 +364,6 @@ function Dashboard() {
                             <p style={{ fontSize: '12px', color: '#64748b' }}>Based on {totalReviews} review{totalReviews !== 1 ? 's' : ''}</p>
                         </div>
 
-                        {/* NEW: Instructor Earnings Card */}
                         <div className="dash-card" style={{ borderTop: '4px solid #8b5cf6' }}>
                             <h3>💰 My Earnings</h3>
                             <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>
