@@ -13,22 +13,20 @@ if ($instructor_name) {
     try {
         /** @var PDO $pdo */
 
-        // 1. Fetch the lessons
-        $query = "SELECT l.id, l.lesson_date, l.end_time, l.status, u.name AS student_name 
-                  FROM lessons l 
-                  JOIN users u ON l.user_id = u.id 
-                  WHERE l.instructor_name = :instructor_name 
+        // 1. Fetch lessons
+        $query = "SELECT l.id, l.lesson_date, l.end_time, l.status, u.name AS student_name
+                  FROM lessons l
+                  JOIN users u ON l.user_id = u.id
+                  WHERE l.instructor_name = :instructor_name
                   ORDER BY l.lesson_date ASC";
-
         $stmt = $pdo->prepare($query);
         $stmt->bindParam(':instructor_name', $instructor_name);
         $stmt->execute();
         $lessons = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // 2. Fetch the average rating
-        $ratingQuery = "SELECT AVG(rating) as average_rating, COUNT(id) as total_reviews 
-                        FROM reviews 
-                        WHERE instructor_name = :instructor_name";
+        // 2. Fetch rating stats
+        $ratingQuery = "SELECT AVG(rating) as average_rating, COUNT(id) as total_reviews
+                        FROM reviews WHERE instructor_name = :instructor_name";
         $ratingStmt = $pdo->prepare($ratingQuery);
         $ratingStmt->bindParam(':instructor_name', $instructor_name);
         $ratingStmt->execute();
@@ -37,23 +35,31 @@ if ($instructor_name) {
         $average_rating = $ratingData['average_rating'] ? round($ratingData['average_rating'], 1) : 0;
         $total_reviews = $ratingData['total_reviews'];
 
-        // 3. NEW: Fetch the actual written reviews
-        $reviewsQuery = "SELECT r.rating, r.comment, r.created_at, u.name AS student_name 
-                         FROM reviews r 
-                         JOIN users u ON r.student_id = u.id 
-                         WHERE r.instructor_name = :instructor_name 
+        // 3. Fetch written reviews
+        $reviewsQuery = "SELECT r.rating, r.comment, r.created_at, u.name AS student_name
+                         FROM reviews r
+                         JOIN users u ON r.student_id = u.id
+                         WHERE r.instructor_name = :instructor_name
                          ORDER BY r.created_at DESC";
         $reviewsStmt = $pdo->prepare($reviewsQuery);
         $reviewsStmt->bindParam(':instructor_name', $instructor_name);
         $reviewsStmt->execute();
         $reviews = $reviewsStmt->fetchAll(PDO::FETCH_ASSOC);
 
+        // 4. Calculate total earnings
+        $earningsQuery = "SELECT SUM(price) as total FROM lessons WHERE instructor_name = :instructor_name";
+        $earningsStmt = $pdo->prepare($earningsQuery);
+        $earningsStmt->bindParam(':instructor_name', $instructor_name);
+        $earningsStmt->execute();
+        $totalEarnings = $earningsStmt->fetch()['total'] ?: 0;
+
         echo json_encode([
             "status" => "success",
             "lessons" => $lessons,
             "average_rating" => $average_rating,
             "total_reviews" => $total_reviews,
-            "reviews" => $reviews // Send the array of reviews!
+            "reviews" => $reviews,
+            "total_earnings" => $totalEarnings
         ]);
 
     } catch (PDOException $e) {

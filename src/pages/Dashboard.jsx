@@ -12,6 +12,7 @@ function Dashboard() {
     const [instructorRating, setInstructorRating] = useState(0);
     const [totalReviews, setTotalReviews] = useState(0);
     const [instructorReviews, setInstructorReviews] = useState([]);
+    const [instructorEarnings, setInstructorEarnings] = useState(0); // NEW: Earnings state
 
     const [adminStats, setAdminStats] = useState(null);
     const [recentBookings, setRecentBookings] = useState([]);
@@ -44,7 +45,6 @@ function Dashboard() {
         }
     }, [navigate]);
 
-    // --- FETCH FUNCTIONS ---
     const fetchStudentLessons = (userId) => {
         fetch(`${API_URL}/backend/lessons/get_lessons.php?user_id=${userId}`)
             .then(res => res.json())
@@ -64,6 +64,7 @@ function Dashboard() {
                     setInstructorRating(data.average_rating);
                     setTotalReviews(data.total_reviews);
                     setInstructorReviews(data.reviews);
+                    setInstructorEarnings(data.total_earnings); // Capture earnings
                 }
             })
             .catch(err => console.error("Error fetching instructor lessons:", err))
@@ -84,7 +85,6 @@ function Dashboard() {
             .finally(() => setIsLoading(false));
     };
 
-    // --- ACTIONS ---
     const confirmCancel = async () => {
         if (!lessonToDelete) return;
         try {
@@ -144,11 +144,7 @@ function Dashboard() {
                     background: '#e2e8f0', border: '3px solid #16a36a', flexShrink: 0
                 }}>
                     {user.avatar ? (
-                        <img
-                            src={`${API_URL}/backend/uploads/${user.avatar}`}
-                            alt="Avatar"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
+                        <img src={`${API_URL}/backend/uploads/${user.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     ) : (
                         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>👤</div>
                     )}
@@ -175,7 +171,7 @@ function Dashboard() {
                     <div className="sidebar-nav">
                         <Link to="/dashboard" className="active">Admin Overview</Link>
                         <Link to="/manage-users">Manage Users</Link>
-                        <Link to="/manage-documents">Student Docs 📄</Link> {/* NEW LINK */}
+                        <Link to="/manage-documents">Student Docs 📄</Link>
                         <Link to="/settings">Settings</Link>
                     </div>
                 </div>
@@ -195,6 +191,11 @@ function Dashboard() {
                         <div className="dash-card" style={{ borderTop: '4px solid #f59e0b' }}>
                             <h3>📅 Total Lessons</h3>
                             <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{adminStats?.lessons || 0}</h2>
+                        </div>
+                        {/* NEW: Admin Revenue Card */}
+                        <div className="dash-card" style={{ borderTop: '4px solid #8b5cf6' }}>
+                            <h3>💰 Total Revenue</h3>
+                            <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>R {adminStats?.revenue || 0}</h2>
                         </div>
                     </div>
 
@@ -269,7 +270,7 @@ function Dashboard() {
                     <h2>SmartDrive</h2>
                     <div className="sidebar-nav">
                         <Link to="/dashboard" className="active">Instructor Overview</Link>
-                        <Link to="/manage-documents">Student Docs 📄</Link> {/* NEW LINK */}
+                        <Link to="/manage-documents">Student Docs 📄</Link>
                         <Link to="/settings">Settings</Link>
                     </div>
                 </div>
@@ -332,6 +333,17 @@ function Dashboard() {
                                 {'★'.repeat(Math.round(instructorRating))}{'☆'.repeat(5 - Math.round(instructorRating))}
                             </p>
                             <p style={{ fontSize: '12px', color: '#64748b' }}>Based on {totalReviews} review{totalReviews !== 1 ? 's' : ''}</p>
+                        </div>
+
+                        {/* NEW: Instructor Earnings Card */}
+                        <div className="dash-card" style={{ borderTop: '4px solid #8b5cf6' }}>
+                            <h3>💰 My Earnings</h3>
+                            <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>
+                                R {instructorEarnings}
+                            </h2>
+                            <p style={{ fontSize: '12px', color: '#64748b', marginTop: '5px' }}>
+                                Based on {completedLessons.length} completed lessons
+                            </p>
                         </div>
 
                         <div className="dash-card">
