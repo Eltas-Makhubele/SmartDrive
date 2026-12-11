@@ -10,9 +10,15 @@ function MyLessons() {
     const [isLoading, setIsLoading] = useState(true);
     const [toast, setToast] = useState(null);
 
+    // Review Modal States
     const [lessonToReview, setLessonToReview] = useState(null);
     const [reviewRating, setReviewRating] = useState(0);
     const [reviewComment, setReviewComment] = useState('');
+
+    // Reschedule Modal States
+    const [lessonToReschedule, setLessonToReschedule] = useState(null);
+    const [newDate, setNewDate] = useState('');
+    const [newTime, setNewTime] = useState('');
 
     const navigate = useNavigate();
     const API_URL = import.meta.env.VITE_API_URL || '';
@@ -64,7 +70,6 @@ function MyLessons() {
 
     const handleSubmitReview = async (e) => {
         e.preventDefault();
-
         if (reviewRating === 0) {
             setToast({ message: "Please select a star rating.", type: "error" });
             return;
@@ -100,7 +105,78 @@ function MyLessons() {
         }
     };
 
+    // Handle the date change and check for weekends
+    const handleDateChange = (e) => {
+        const selectedDate = e.target.value;
+        if (!selectedDate) {
+            setNewDate('');
+            return;
+        }
+
+        // Force local timezone to avoid timezone shifting bugs
+        const dateObj = new Date(selectedDate + 'T00:00:00');
+        const dayOfWeek = dateObj.getDay();
+
+        // 0 = Sunday, 6 = Saturday
+        if (dayOfWeek === 0 || dayOfWeek === 6) {
+            setToast({ message: "Weekends are not allowed. Please select a weekday.", type: "error" });
+            setNewDate(''); // Instantly clear the invalid date
+        } else {
+            setNewDate(selectedDate);
+        }
+    };
+
+    const handleReschedule = async (e) => {
+        e.preventDefault();
+        if (!newDate || !newTime) {
+            setToast({ message: "Please select a new date and time.", type: "error" });
+            return;
+        }
+
+        const fullDateTime = `${newDate}T${newTime}:00`;
+
+        try {
+            const response = await fetch(`${API_URL}/backend/lessons/reschedule_lesson.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    lesson_id: lessonToReschedule.id,
+                    new_lesson_date: fullDateTime
+                })
+            });
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                setLessons(lessons.map(l =>
+                    l.id === lessonToReschedule.id ? { ...l, lesson_date: result.new_date, end_time: result.new_end } : l
+                ));
+                setToast({ message: "Lesson rescheduled successfully!", type: "success" });
+                setLessonToReschedule(null);
+                setNewDate('');
+                setNewTime('');
+            } else {
+                setToast({ message: result.message, type: "error" });
+            }
+        } catch (error) {
+            setToast({ message: "Could not connect to server.", type: "error" });
+        }
+    };
+
+    const generateTimeSlots = () => {
+        const slots = [];
+        for (let hour = 8; hour < 18; hour++) {
+            for (let minute = 0; minute < 60; minute += 15) {
+                slots.push(`${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`);
+            }
+        }
+        return slots;
+    };
+
     if (!user || isLoading) return <LoadingSpinner />;
+
+    // Determine if the submit button should be disabled
+    const isWeekend = newDate ? [0, 6].includes(new Date(newDate + 'T00:00:00').getDay()) : false;
+    const isSubmitDisabled = !newDate || !newTime || isWeekend;
 
     const filteredLessons = lessons.filter(lesson =>
         lesson.instructor_name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -110,6 +186,7 @@ function MyLessons() {
         <div className="dashboard-container">
             {toast && <div className="toast-container"><Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /></div>}
 
+            {/* REVIEW MODAL */}
             {lessonToReview && (
                 <div className="modal-overlay">
                     <div className="modal-content">
@@ -146,13 +223,65 @@ function MyLessons() {
                 </div>
             )}
 
+            {/* RESCHEDULE MODAL */}
+            {lessonToReschedule && (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <h3>Reschedule Lesson</h3>
+                        <p>Pick a new date and time for your lesson with <strong>{lessonToReschedule.instructor_name}</strong>.</p>
+
+                        <form onSubmit={handleReschedule}>
+                            <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
+                                <div className="form-group" style={{ flex: 1, marginBottom: 0, textAlign: 'left' }}>
+                                    <label>New Date</label>
+                                    <input
+                                        type="date"
+                                        value={newDate}
+                                        onChange={handleDateChange}
+                                        min={new Date().toISOString().split('T')[0]}
+                                        required
+                                        style={{ width: '100%', padding: '10px' }}
+                                    />
+                                </div>
+                                <div className="form-group" style={{ flex: 1, marginBottom: 0, textAlign: 'left' }}>
+                                    <label>New Time</label>
+                                    <select
+                                        value={newTime}
+                                        onChange={(e) => setNewTime(e.target.value)}
+                                        required
+                                        style={{ width: '100%', padding: '10px' }}
+                                    >
+                                        <option value="">-- Time --</option>
+                                        {generateTimeSlots().map((slot) => (
+                                            <option key={slot} value={slot}>{slot}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="modal-actions" style={{ marginTop: '20px' }}>
+                                <button type="button" className="btn-secondary" onClick={() => setLessonToReschedule(null)}>Cancel</button>
+                                <button
+                                    type="submit"
+                                    className="primary-button"
+                                    disabled={isSubmitDisabled}
+                                    style={{ opacity: isSubmitDisabled ? 0.5 : 1, cursor: isSubmitDisabled ? 'not-allowed' : 'pointer' }}
+                                >
+                                    Confirm New Time
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
             <div className="sidebar">
                 <h2>SmartDrive</h2>
                 <div className="sidebar-nav">
                     <Link to="/dashboard">Overview</Link>
                     <Link to="/book-lesson">Book a Lesson</Link>
                     <Link to="/my-lessons" className="active">My Lessons</Link>
-                    <Link to="/learner-prep">Learner Prep 🎓</Link> {/* <-- ADDED LINE */}
+                    <Link to="/learner-prep">Learner Prep 🎓</Link>
                     <Link to="/settings">Settings</Link>
                 </div>
             </div>
@@ -210,9 +339,18 @@ function MyLessons() {
                                         </span>
 
                                         {lesson.status === 'Scheduled' && (
-                                            <button onClick={() => handleComplete(lesson.id)} className="btn-secondary" style={{ padding: '5px 10px', fontSize: '12px' }}>
-                                                Mark Completed
-                                            </button>
+                                            <div style={{ display: 'flex', gap: '10px' }}>
+                                                <button
+                                                    onClick={() => setLessonToReschedule(lesson)}
+                                                    className="btn-secondary"
+                                                    style={{ padding: '5px 10px', fontSize: '12px', background: '#3b82f6', color: 'white', border: 'none' }}
+                                                >
+                                                    Reschedule
+                                                </button>
+                                                <button onClick={() => handleComplete(lesson.id)} className="btn-secondary" style={{ padding: '5px 10px', fontSize: '12px' }}>
+                                                    Mark Completed
+                                                </button>
+                                            </div>
                                         )}
 
                                         {lesson.status === 'Completed' && !lesson.rating && (

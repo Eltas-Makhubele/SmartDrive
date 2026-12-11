@@ -64,6 +64,20 @@ try {
         exit;
     }
 
+    // 3b. NEW: Check if it's a public holiday
+    $lessonDateOnly = date('Y-m-d', $timestamp);
+    $checkHoliday = "SELECT id FROM public_holidays WHERE holiday_date = :holiday_date LIMIT 1";
+    $stmt = $pdo->prepare($checkHoliday);
+    $stmt->execute([':holiday_date' => $lessonDateOnly]);
+
+    if ($stmt->fetch(PDO::FETCH_ASSOC)) {
+        echo json_encode([
+            "status" => "error",
+            "message" => "Bookings are not allowed on public holidays."
+        ]);
+        exit;
+    }
+
     // 4. Check operating hours (08:00 to 18:00)
     $hour = (int) date('H', $timestamp);
 
@@ -88,16 +102,15 @@ try {
 
     // 6. Calculate the lesson end time automatically
     $formatted_date = date('Y-m-d H:i:s', $timestamp);
-    $lessonDateOnly = date('Y-m-d', $timestamp); // For time-off check
     $endTimestamp = $timestamp + (15 * 60);
     $formatted_end_time = date('Y-m-d H:i:s', $endTimestamp);
 
-    // 7. NEW: Check if instructor is on time off
+    // 7. Check if instructor is on time off
     $checkTimeOff = "
-        SELECT id 
-        FROM instructor_time_off 
-        WHERE instructor_name = :instructor_name 
-        AND blocked_date = :blocked_date 
+        SELECT id
+        FROM instructor_time_off
+        WHERE instructor_name = :instructor_name
+        AND blocked_date = :blocked_date
         LIMIT 1
     ";
     $stmt = $pdo->prepare($checkTimeOff);
@@ -115,17 +128,13 @@ try {
     }
 
     // 8. Check instructor availability
-    // Existing bookings without end_time are treated as 15-minute lessons.
     $checkInstructor = "
         SELECT id
         FROM lessons
         WHERE instructor_name = :instructor_name
         AND status = 'Scheduled'
         AND lesson_date < :new_end
-        AND COALESCE(
-            end_time,
-            DATE_ADD(lesson_date, INTERVAL 15 MINUTE)
-        ) > :new_start
+        AND COALESCE(end_time, DATE_ADD(lesson_date, INTERVAL 15 MINUTE)) > :new_start
         LIMIT 1
     ";
 
@@ -151,10 +160,7 @@ try {
         WHERE user_id = :user_id
         AND status = 'Scheduled'
         AND lesson_date < :new_end
-        AND COALESCE(
-            end_time,
-            DATE_ADD(lesson_date, INTERVAL 15 MINUTE)
-        ) > :new_start
+        AND COALESCE(end_time, DATE_ADD(lesson_date, INTERVAL 15 MINUTE)) > :new_start
         LIMIT 1
     ";
 
@@ -173,7 +179,7 @@ try {
         exit;
     }
 
-    // 10. Save the booking, including its automatically calculated end time
+    // 10. Save the booking
     $query = "
         INSERT INTO lessons
         (user_id, instructor_name, lesson_date, end_time, status)
@@ -206,11 +212,9 @@ try {
     }
 
 } catch (PDOException $e) {
-
     echo json_encode([
         "status" => "error",
         "message" => "Database error: " . $e->getMessage()
     ]);
-
 }
 ?>
