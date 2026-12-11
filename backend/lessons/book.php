@@ -1,4 +1,3 @@
-
 <?php
 
 error_reporting(E_ALL);
@@ -89,12 +88,33 @@ try {
 
     // 6. Calculate the lesson end time automatically
     $formatted_date = date('Y-m-d H:i:s', $timestamp);
-
+    $lessonDateOnly = date('Y-m-d', $timestamp); // For time-off check
     $endTimestamp = $timestamp + (15 * 60);
-
     $formatted_end_time = date('Y-m-d H:i:s', $endTimestamp);
 
-    // 7. Check instructor availability
+    // 7. NEW: Check if instructor is on time off
+    $checkTimeOff = "
+        SELECT id 
+        FROM instructor_time_off 
+        WHERE instructor_name = :instructor_name 
+        AND blocked_date = :blocked_date 
+        LIMIT 1
+    ";
+    $stmt = $pdo->prepare($checkTimeOff);
+    $stmt->execute([
+        ':instructor_name' => $data->instructor_name,
+        ':blocked_date' => $lessonDateOnly
+    ]);
+
+    if ($stmt->fetch(PDO::FETCH_ASSOC)) {
+        echo json_encode([
+            "status" => "error",
+            "message" => "This instructor is on time off on the selected date. Please choose another date."
+        ]);
+        exit;
+    }
+
+    // 8. Check instructor availability
     // Existing bookings without end_time are treated as 15-minute lessons.
     $checkInstructor = "
         SELECT id
@@ -110,7 +130,6 @@ try {
     ";
 
     $stmt = $pdo->prepare($checkInstructor);
-
     $stmt->execute([
         ':instructor_name' => $data->instructor_name,
         ':new_end' => $formatted_end_time,
@@ -125,7 +144,7 @@ try {
         exit;
     }
 
-    // 8. Check student availability
+    // 9. Check student availability
     $checkStudent = "
         SELECT id
         FROM lessons
@@ -140,7 +159,6 @@ try {
     ";
 
     $stmt = $pdo->prepare($checkStudent);
-
     $stmt->execute([
         ':user_id' => $data->user_id,
         ':new_end' => $formatted_end_time,
@@ -155,7 +173,7 @@ try {
         exit;
     }
 
-    // 9. Save the booking, including its automatically calculated end time
+    // 10. Save the booking, including its automatically calculated end time
     $query = "
         INSERT INTO lessons
         (user_id, instructor_name, lesson_date, end_time, status)

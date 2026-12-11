@@ -1,61 +1,25 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom'; // Added for navigation
-import '../App.css'; // Note: updated path to go up one folder to src
+import { Link } from 'react-router-dom';
+import '../App.css';
 
-function Home() { // Changed from App to Home
+function Home() {
     const [menuOpen, setMenuOpen] = useState(false);
 
     const closeMenu = () => setMenuOpen(false);
 
     const features = [
-        {
-            icon: '📅',
-            title: 'Lesson Bookings',
-            description: 'Book driving lessons, manage schedules and keep track of upcoming sessions.'
-        },
-        {
-            icon: '📋',
-            title: 'Digital Attendance',
-            description: 'Record practical lessons and access attendance records whenever needed.'
-        },
-        {
-            icon: '📈',
-            title: 'Learning Progress',
-            description: 'Monitor driving performance and track completed practical lessons.'
-        },
-        {
-            icon: '👨‍🏫',
-            title: 'Instructor Management',
-            description: 'Manage instructors, lesson schedules and student assignments.'
-        },
-        {
-            icon: '🚘',
-            title: 'Student Management',
-            description: 'Keep student information and driving lesson records organised.'
-        },
-        {
-            icon: '📊',
-            title: 'Reports & Analytics',
-            description: 'Access useful insights into bookings, attendance and learning progress.'
-        }
+        { icon: '📅', title: 'Lesson Bookings', description: 'Book driving lessons, manage schedules and keep track of upcoming sessions.' },
+        { icon: '📋', title: 'Digital Attendance', description: 'Record practical lessons and access attendance records whenever needed.' },
+        { icon: '📈', title: 'Learning Progress', description: 'Monitor driving performance and track completed practical lessons.' },
+        { icon: '👨‍🏫', title: 'Instructor Management', description: 'Manage instructors, lesson schedules and student assignments.' },
+        { icon: '🚘', title: 'Student Management', description: 'Keep student information and driving lesson records organised.' },
+        { icon: '📊', title: 'Reports & Analytics', description: 'Access useful insights into bookings, attendance and learning progress.' }
     ];
 
     const roles = [
-        {
-            icon: '🎓',
-            title: 'Students',
-            description: 'Book lessons, view schedules, monitor attendance and track your driving progress.'
-        },
-        {
-            icon: '🚗',
-            title: 'Driving Instructors',
-            description: 'Manage lesson schedules, monitor students and record practical driving sessions.'
-        },
-        {
-            icon: '🛡️',
-            title: 'Administrators',
-            description: 'Manage students, instructors, bookings and overall driving school activities.'
-        }
+        { icon: '🎓', title: 'Students', description: 'Book lessons, view schedules, monitor attendance and track your driving progress.' },
+        { icon: '🚗', title: 'Driving Instructors', description: 'Manage lesson schedules, monitor students and record practical driving sessions.' },
+        { icon: '🛡️', title: 'Administrators', description: 'Manage students, instructors, bookings and overall driving school activities.' }
     ];
 
     return (
@@ -85,7 +49,7 @@ function Home() { // Changed from App to Home
                     <a href="#about" onClick={closeMenu}>About</a>
                 </div>
 
-                {/* Changed to Link component */}
+                {/* Navigation Sign In Button */}
                 <Link to="/login" className="login-button">
                     Sign In
                 </Link>
@@ -116,8 +80,8 @@ function Home() { // Changed from App to Home
                         </p>
 
                         <div className="hero-actions">
-                            {/* Changed to Link component */}
-                            <Link to="/login" className="primary-button">
+                            {/* Changed to Register */}
+                            <Link to="/register" className="primary-button">
                                 Get Started →
                             </Link>
 
@@ -274,7 +238,7 @@ function Home() { // Changed from App to Home
 
                 </section>
 
-                {/* Login Placeholder */}
+                {/* Login / Register Call to Action */}
                 <section className="login-section" id="login">
 
                     <span className="section-label">GET STARTED</span>
@@ -286,9 +250,14 @@ function Home() { // Changed from App to Home
                         way to manage your driving school activities.
                     </p>
 
-                    <p className="coming-soon">
-                        Account registration and login coming soon.
-                    </p>
+                    <div style={{ marginTop: '30px', display: 'flex', justifyContent: 'center', gap: '15px', flexWrap: 'wrap' }}>
+                        <Link to="/register" className="primary-button" style={{ padding: '15px 30px', fontSize: '16px' }}>
+                            Create an Account
+                        </Link>
+                        <Link to="/login" className="secondary-button" style={{ padding: '15px 30px', fontSize: '16px' }}>
+                            Sign In
+                        </Link>
+                    </div>
 
                 </section>
 
@@ -323,4 +292,4 @@ function Home() { // Changed from App to Home
     );
 }
 
-export default Home; // Changed from App to Home
+export default Home;

@@ -10,6 +10,10 @@ function Settings() {
     const [email, setEmail] = useState('');
     const [workingDays, setWorkingDays] = useState([]);
 
+    // NEW: Time Off states
+    const [timeOffList, setTimeOffList] = useState([]);
+    const [newTimeOffDate, setNewTimeOffDate] = useState('');
+
     const [avatarFile, setAvatarFile] = useState(null);
     const [avatarUrl, setAvatarUrl] = useState(null);
 
@@ -37,17 +41,66 @@ function Settings() {
             if (parsedUser.role === 'instructor') {
                 const days = parsedUser.working_days ? parsedUser.working_days.split(',') : ['1', '2', '3', '4', '5'];
                 setWorkingDays(days);
+                fetchTimeOff(parsedUser.name); // Fetch time off for instructors
             }
         } else {
             navigate('/login');
         }
     }, [navigate, API_URL]);
 
+    const fetchTimeOff = (instructorName) => {
+        fetch(`${API_URL}/backend/auth/get_time_off.php?instructor_name=${encodeURIComponent(instructorName)}`)
+            .then(res => res.json())
+            .then(data => { if (data.status === 'success') setTimeOffList(data.time_off); })
+            .catch(err => console.error(err));
+    };
+
     const toggleDay = (dayValue) => {
         if (workingDays.includes(dayValue)) {
             setWorkingDays(workingDays.filter(d => d !== dayValue));
         } else {
             setWorkingDays([...workingDays, dayValue]);
+        }
+    };
+
+    const handleAddTimeOff = async (e) => {
+        e.preventDefault();
+        if (!newTimeOffDate) return;
+
+        try {
+            const response = await fetch(`${API_URL}/backend/auth/add_time_off.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ instructor_name: user.name, blocked_date: newTimeOffDate })
+            });
+            const result = await response.json();
+
+            if (result.status === 'success') {
+                setToast({ message: "Time off added!", type: "success" });
+                setNewTimeOffDate('');
+                fetchTimeOff(user.name);
+            } else {
+                setToast({ message: result.message, type: "error" });
+            }
+        } catch (error) {
+            setToast({ message: "Could not connect to server.", type: "error" });
+        }
+    };
+
+    const handleDeleteTimeOff = async (id) => {
+        try {
+            const response = await fetch(`${API_URL}/backend/auth/delete_time_off.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+                setToast({ message: "Time off removed.", type: "success" });
+                fetchTimeOff(user.name);
+            }
+        } catch (error) {
+            setToast({ message: "Could not connect to server.", type: "error" });
         }
     };
 
@@ -176,7 +229,7 @@ function Settings() {
                             <Link to="/dashboard">Overview</Link>
                             <Link to="/book-lesson">Book a Lesson</Link>
                             <Link to="/my-lessons">My Lessons</Link>
-                            <Link to="/learner-prep">Learner Prep 🎓</Link> {/* <-- ADDED LINE */}
+                            <Link to="/learner-prep">Learner Prep 🎓</Link>
                             <Link to="/settings" className="active">Settings</Link>
                         </>
                     )}
@@ -234,13 +287,8 @@ function Settings() {
                                 <label>My Working Days</label>
                                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '5px' }}>
                                     {[
-                                        { label: 'Mon', value: '1' },
-                                        { label: 'Tue', value: '2' },
-                                        { label: 'Wed', value: '3' },
-                                        { label: 'Thu', value: '4' },
-                                        { label: 'Fri', value: '5' },
-                                        { label: 'Sat', value: '6' },
-                                        { label: 'Sun', value: '7' }
+                                        { label: 'Mon', value: '1' }, { label: 'Tue', value: '2' }, { label: 'Wed', value: '3' },
+                                        { label: 'Thu', value: '4' }, { label: 'Fri', value: '5' }, { label: 'Sat', value: '6' }, { label: 'Sun', value: '7' }
                                     ].map(day => (
                                         <label key={day.value} style={{
                                             display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer',
@@ -267,6 +315,42 @@ function Settings() {
                             Save Profile
                         </button>
                     </form>
+
+                    {/* NEW: TIME OFF SECTION FOR INSTRUCTORS */}
+                    {user.role === 'instructor' && (
+                        <>
+                            <div className="settings-divider"></div>
+                            <h2 style={{ fontSize: '20px', marginBottom: '20px' }}>Time Off & Holidays 🏖️</h2>
+                            <p style={{ fontSize: '14px', color: '#64748b', marginBottom: '15px' }}>Block specific dates so students cannot book you.</p>
+
+                            <form onSubmit={handleAddTimeOff} style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+                                <input
+                                    type="date"
+                                    value={newTimeOffDate}
+                                    onChange={(e) => setNewTimeOffDate(e.target.value)}
+                                    min={new Date().toISOString().split('T')[0]}
+                                    required
+                                    style={{ flex: 1, padding: '10px', borderRadius: '7px', border: '1px solid #cbd5e1' }}
+                                />
+                                <button type="submit" className="secondary-button" style={{ padding: '10px 20px' }}>Block Date</button>
+                            </form>
+
+                            {timeOffList.length === 0 ? (
+                                <p style={{ fontSize: '14px', color: '#64748b' }}>No upcoming time off scheduled.</p>
+                            ) : (
+                                <ul style={{ listStyleType: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                    {timeOffList.map(item => (
+                                        <li key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px' }}>
+                                            <span style={{ color: '#dc2626', fontWeight: 'bold' }}>
+                                                {new Date(item.blocked_date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                                            </span>
+                                            <button onClick={() => handleDeleteTimeOff(item.id)} style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '18px' }}>✕</button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </>
+                    )}
 
                     <div className="settings-divider"></div>
 

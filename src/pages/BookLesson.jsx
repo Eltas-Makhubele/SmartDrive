@@ -90,6 +90,7 @@ function BookLesson() {
         }
     };
 
+    // NEW FILTERING LOGIC
     const availableInstructors = instructors.filter(inst => {
         if (!date) return true;
 
@@ -97,9 +98,16 @@ function BookLesson() {
         const dayOfWeek = selectedDate.getDay();
         const dbDay = dayOfWeek === 0 ? '7' : dayOfWeek.toString();
 
-        if (inst.working_days) {
-            return inst.working_days.split(',').includes(dbDay);
+        // 1. Check working days
+        if (inst.working_days && !inst.working_days.split(',').includes(dbDay)) {
+            return false;
         }
+
+        // 2. Check blocked dates (Time Off)
+        if (inst.blocked_dates && inst.blocked_dates.includes(date)) {
+            return false; // The 'date' state is already in YYYY-MM-DD format!
+        }
+
         return true;
     });
 
@@ -113,7 +121,7 @@ function BookLesson() {
                     <Link to="/dashboard">Overview</Link>
                     <Link to="/book-lesson" className="active">Book a Lesson</Link>
                     <Link to="/my-lessons">My Lessons</Link>
-                    <Link to="/learner-prep">Learner Prep 🎓</Link> {/* <-- ADDED LINE */}
+                    <Link to="/learner-prep">Learner Prep 🎓</Link>
                     <Link to="/settings">Settings</Link>
                 </div>
             </div>
