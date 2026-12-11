@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import Toast from '../components/Toast';
 import LoadingSpinner from '../components/LoadingSpinner';
+import NotificationBell from '../components/NotificationBell'; // NEW: Import Bell
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 function Dashboard() {
@@ -22,6 +23,9 @@ function Dashboard() {
     const [toast, setToast] = useState(null);
     const [lessonToDelete, setLessonToDelete] = useState(null);
     const navigate = useNavigate();
+
+    // NEW: Countdown Timer State
+    const [timeLeft, setTimeLeft] = useState('');
 
     const API_URL = import.meta.env.VITE_API_URL || '';
 
@@ -44,6 +48,36 @@ function Dashboard() {
             navigate('/login');
         }
     }, [navigate]);
+
+    // NEW: Countdown Timer Logic
+    const nextLesson = lessons.filter(l => l.status === 'Scheduled').sort((a, b) => new Date(a.lesson_date) - new Date(b.lesson_date))[0];
+
+    useEffect(() => {
+        if (!nextLesson) {
+            setTimeLeft('');
+            return;
+        }
+
+        const timer = setInterval(() => {
+            const now = new Date().getTime();
+            const lessonTime = new Date(nextLesson.lesson_date).getTime();
+            const distance = lessonTime - now;
+
+            if (distance < 0) {
+                setTimeLeft("Lesson has started!");
+                clearInterval(timer);
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+
+            setTimeLeft(`${days}d ${hours}h ${minutes}m`);
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [nextLesson]);
 
     const fetchStudentLessons = (userId) => {
         fetch(`${API_URL}/backend/lessons/get_lessons.php?user_id=${userId}`)
@@ -154,7 +188,11 @@ function Dashboard() {
                     <p style={{ color: '#64748b', marginTop: '5px', fontSize: '14px' }}>{subtitle}</p>
                 </div>
             </div>
-            <button onClick={handleLogout} className="logout-btn">Logout</button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                {/* NEW: Notification Bell */}
+                <NotificationBell userId={user.id} API_URL={API_URL} />
+                <button onClick={handleLogout} className="logout-btn">Logout</button>
+            </div>
         </div>
     );
 
@@ -177,18 +215,10 @@ function Dashboard() {
                 </div>
 
                 <div className="dashboard-content">
-                    {/* UPDATED ADMIN HEADER WITH EXPORT BUTTON */}
                     <div className="dashboard-header">
                         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                            <div style={{
-                                width: '65px', height: '65px', borderRadius: '50%', overflow: 'hidden',
-                                background: '#e2e8f0', border: '3px solid #16a36a', flexShrink: 0
-                            }}>
-                                {user.avatar ? (
-                                    <img src={`${API_URL}/backend/uploads/${user.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                ) : (
-                                    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>👤</div>
-                                )}
+                            <div style={{ width: '65px', height: '65px', borderRadius: '50%', overflow: 'hidden', background: '#e2e8f0', border: '3px solid #16a36a', flexShrink: 0 }}>
+                                {user.avatar ? <img src={`${API_URL}/backend/uploads/${user.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>👤</div>}
                             </div>
                             <div>
                                 <h1 style={{ margin: 0, fontSize: '28px', color: '#123b70' }}>Admin Portal, {user.name}! 👑</h1>
@@ -196,15 +226,8 @@ function Dashboard() {
                             </div>
                         </div>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                            <a
-                                href={`${API_URL}/backend/lessons/export_reports.php`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="primary-button"
-                                style={{ textDecoration: 'none', background: '#3b82f6', display: 'inline-block' }}
-                            >
-                                Export CSV 📊
-                            </a>
+                            <a href={`${API_URL}/backend/lessons/export_reports.php`} target="_blank" rel="noreferrer" className="primary-button" style={{ textDecoration: 'none', background: '#3b82f6', display: 'inline-block' }}>Export CSV 📊</a>
+                            <NotificationBell userId={user.id} API_URL={API_URL} />
                             <button onClick={handleLogout} className="logout-btn">Logout</button>
                         </div>
                     </div>
@@ -267,9 +290,7 @@ function Dashboard() {
                                                 {new Date(booking.lesson_date).toLocaleDateString()} at {new Date(booking.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             </td>
                                             <td style={{ padding: '10px' }}>
-                                                    <span style={{ background: booking.status === 'Completed' ? '#e0f2fe' : '#dcfce7', color: booking.status === 'Completed' ? '#0284c7' : '#16a34a', padding: '3px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold' }}>
-                                                        {booking.status}
-                                                    </span>
+                                                <span style={{ background: booking.status === 'Completed' ? '#e0f2fe' : '#dcfce7', color: booking.status === 'Completed' ? '#0284c7' : '#16a34a', padding: '3px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold' }}>{booking.status}</span>
                                             </td>
                                         </tr>
                                     ))
@@ -449,6 +470,20 @@ function Dashboard() {
 
             <div className="dashboard-content">
                 <DashboardHeader title={`Welcome back, ${user.name}!`} subtitle={`Logged in as: ${user.email}`} icon="🚗" />
+
+                {/* NEW: Countdown Widget */}
+                {nextLesson && (
+                    <div style={{ background: 'linear-gradient(120deg, #123b70, #16a36a)', color: 'white', padding: '20px', borderRadius: '12px', marginBottom: '30px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 15px rgba(0,0,0,0.1)' }}>
+                        <div>
+                            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 'normal', opacity: 0.9 }}>Your next lesson with</h2>
+                            <h1 style={{ margin: '5px 0 0 0', fontSize: '24px' }}>{nextLesson.instructor_name} 🚗</h1>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                            <p style={{ margin: 0, fontSize: '14px', opacity: 0.9 }}>Starts in:</p>
+                            <h2 style={{ margin: '5px 0 0 0', fontSize: '28px', color: '#fef08a' }}>{timeLeft}</h2>
+                        </div>
+                    </div>
+                )}
 
                 <div className="dashboard-cards">
                     <div className="dash-card">

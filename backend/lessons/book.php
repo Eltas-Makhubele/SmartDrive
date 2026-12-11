@@ -121,6 +121,20 @@ try {
     ]);
 
     if ($success) {
+        // NEW: Create a notification for the instructor
+        $instStmt = $pdo->prepare("SELECT id FROM users WHERE name = :name AND role = 'instructor' LIMIT 1");
+        $instStmt->execute([':name' => $data->instructor_name]);
+        $instructor = $instStmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($instructor) {
+            $notifQuery = "INSERT INTO notifications (user_id, message) VALUES (:user_id, :message)";
+            $notifStmt = $pdo->prepare($notifQuery);
+            $notifStmt->execute([
+                ':user_id' => $instructor['id'],
+                ':message' => "New lesson booked for " . date('M d, Y', $timestamp) . " at " . date('H:i', $timestamp)
+            ]);
+        }
+
         echo json_encode(["status" => "success", "message" => "Lesson booked successfully!"]);
     } else {
         echo json_encode(["status" => "error", "message" => "Failed to book lesson."]);
