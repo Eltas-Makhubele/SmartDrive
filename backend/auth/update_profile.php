@@ -23,27 +23,30 @@ if (!empty($data->id) && !empty($data->name) && !empty($data->email)) {
         $stmt->execute();
 
         if ($stmt->rowCount() > 0) {
-            echo json_encode(["status" => "error", "message" => "Email is already in use by another account."]);
+            echo json_encode(["status" => "error", "message" => "Email is already in use."]);
             exit;
         }
 
-        // If working_days is provided, update it. Otherwise, keep existing.
-        if (isset($data->working_days)) {
-            $query = "UPDATE users SET name = :name, email = :email, working_days = :working_days WHERE id = :id";
-            $stmt = $pdo->prepare($query);
-            $stmt->bindParam(':working_days', $data->working_days);
-        } else {
-            $query = "UPDATE users SET name = :name, email = :email WHERE id = :id";
-            $stmt = $pdo->prepare($query);
-        }
+        // Build the dynamic update query
+        $query = "UPDATE users SET name = :name, email = :email";
+        if (isset($data->working_days)) $query .= ", working_days = :working_days";
+        if (isset($data->bio)) $query .= ", bio = :bio";
+        if (isset($data->car_model)) $query .= ", car_model = :car_model";
+        if (isset($data->experience_years)) $query .= ", experience_years = :experience_years";
+        $query .= " WHERE id = :id";
 
+        $stmt = $pdo->prepare($query);
         $stmt->bindParam(':name', $data->name);
         $stmt->bindParam(':email', $data->email);
         $stmt->bindParam(':id', $data->id);
 
+        if (isset($data->working_days)) $stmt->bindParam(':working_days', $data->working_days);
+        if (isset($data->bio)) $stmt->bindParam(':bio', $data->bio);
+        if (isset($data->car_model)) $stmt->bindParam(':car_model', $data->car_model);
+        if (isset($data->experience_years)) $stmt->bindParam(':experience_years', $data->experience_years);
+
         if ($stmt->execute()) {
-            // Fetch the updated user data to send back to React
-            $userQuery = "SELECT id, name, email, role, avatar, working_days FROM users WHERE id = :id";
+            $userQuery = "SELECT id, name, email, role, avatar, working_days, bio, car_model, experience_years FROM users WHERE id = :id";
             $userStmt = $pdo->prepare($userQuery);
             $userStmt->bindParam(':id', $data->id);
             $userStmt->execute();
@@ -57,11 +60,10 @@ if (!empty($data->id) && !empty($data->name) && !empty($data->email)) {
         } else {
             echo json_encode(["status" => "error", "message" => "Failed to update profile."]);
         }
-
     } catch (PDOException $e) {
         echo json_encode(["status" => "error", "message" => "Database error: " . $e->getMessage()]);
     }
 } else {
-    echo json_encode(["status" => "error", "message" => "Please fill in all fields."]);
+    echo json_encode(["status" => "error", "message" => "Please fill in all required fields."]);
 }
 ?>

@@ -10,8 +10,11 @@ require_once '../config/database.php';
 try {
     /** @var PDO $pdo */
 
-    // 1. Get all instructors
-    $query = "SELECT id, name, working_days FROM users WHERE role = 'instructor' ORDER BY name ASC";
+    // 1. Get all instructors with their new profile fields
+    $query = "SELECT id, name, working_days, bio, car_model, experience_years
+              FROM users
+              WHERE role = 'instructor'
+              ORDER BY name ASC";
     $stmt = $pdo->query($query);
     $instructors = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

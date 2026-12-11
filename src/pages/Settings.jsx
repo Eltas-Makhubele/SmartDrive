@@ -10,7 +10,12 @@ function Settings() {
     const [email, setEmail] = useState('');
     const [workingDays, setWorkingDays] = useState([]);
 
-    // NEW: Time Off states
+    // NEW: Instructor Profile states
+    const [bio, setBio] = useState('');
+    const [carModel, setCarModel] = useState('');
+    const [experience, setExperience] = useState(0);
+
+    // Time Off states
     const [timeOffList, setTimeOffList] = useState([]);
     const [newTimeOffDate, setNewTimeOffDate] = useState('');
 
@@ -41,7 +46,13 @@ function Settings() {
             if (parsedUser.role === 'instructor') {
                 const days = parsedUser.working_days ? parsedUser.working_days.split(',') : ['1', '2', '3', '4', '5'];
                 setWorkingDays(days);
-                fetchTimeOff(parsedUser.name); // Fetch time off for instructors
+
+                // Load new profile fields
+                setBio(parsedUser.bio || '');
+                setCarModel(parsedUser.car_model || '');
+                setExperience(parsedUser.experience_years || 0);
+
+                fetchTimeOff(parsedUser.name);
             }
         } else {
             navigate('/login');
@@ -145,6 +156,9 @@ function Settings() {
 
             if (user.role === 'instructor') {
                 payload.working_days = workingDays.join(',');
+                payload.bio = bio;
+                payload.car_model = carModel;
+                payload.experience_years = experience;
             }
 
             const response = await fetch(`${API_URL}/backend/auth/update_profile.php`, {
@@ -222,6 +236,7 @@ function Settings() {
                     ) : user.role === 'instructor' ? (
                         <>
                             <Link to="/dashboard">Instructor Overview</Link>
+                            <Link to="/manage-documents">Student Docs 📄</Link>
                             <Link to="/settings" className="active">Settings</Link>
                         </>
                     ) : (
@@ -283,32 +298,68 @@ function Settings() {
                         </div>
 
                         {user.role === 'instructor' && (
-                            <div className="form-group">
-                                <label>My Working Days</label>
-                                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '5px' }}>
-                                    {[
-                                        { label: 'Mon', value: '1' }, { label: 'Tue', value: '2' }, { label: 'Wed', value: '3' },
-                                        { label: 'Thu', value: '4' }, { label: 'Fri', value: '5' }, { label: 'Sat', value: '6' }, { label: 'Sun', value: '7' }
-                                    ].map(day => (
-                                        <label key={day.value} style={{
-                                            display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer',
-                                            background: workingDays.includes(day.value) ? '#dcfce7' : '#f1f5f9',
-                                            padding: '8px 12px', borderRadius: '8px', fontSize: '14px',
-                                            border: workingDays.includes(day.value) ? '1px solid #16a36a' : '1px solid #e2e8f0',
-                                            color: workingDays.includes(day.value) ? '#16a36a' : '#475569',
-                                            fontWeight: 'bold', transition: '0.2s'
-                                        }}>
-                                            <input
-                                                type="checkbox"
-                                                checked={workingDays.includes(day.value)}
-                                                onChange={() => toggleDay(day.value)}
-                                                style={{ display: 'none' }}
-                                            />
-                                            {day.label}
-                                        </label>
-                                    ))}
+                            <>
+                                <div className="form-group">
+                                    <label>My Working Days</label>
+                                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '5px' }}>
+                                        {[
+                                            { label: 'Mon', value: '1' }, { label: 'Tue', value: '2' }, { label: 'Wed', value: '3' },
+                                            { label: 'Thu', value: '4' }, { label: 'Fri', value: '5' }, { label: 'Sat', value: '6' }, { label: 'Sun', value: '7' }
+                                        ].map(day => (
+                                            <label key={day.value} style={{
+                                                display: 'flex', alignItems: 'center', gap: '5px', cursor: 'pointer',
+                                                background: workingDays.includes(day.value) ? '#dcfce7' : '#f1f5f9',
+                                                padding: '8px 12px', borderRadius: '8px', fontSize: '14px',
+                                                border: workingDays.includes(day.value) ? '1px solid #16a36a' : '1px solid #e2e8f0',
+                                                color: workingDays.includes(day.value) ? '#16a36a' : '#475569',
+                                                fontWeight: 'bold', transition: '0.2s'
+                                            }}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={workingDays.includes(day.value)}
+                                                    onChange={() => toggleDay(day.value)}
+                                                    style={{ display: 'none' }}
+                                                />
+                                                {day.label}
+                                            </label>
+                                        ))}
+                                    </div>
                                 </div>
-                            </div>
+
+                                {/* NEW: INSTRUCTOR PROFILE DETAILS */}
+                                <div className="settings-divider"></div>
+                                <h2 style={{ fontSize: '20px', marginBottom: '20px' }}>Instructor Profile 🚗</h2>
+
+                                <div style={{ display: 'flex', gap: '15px' }}>
+                                    <div className="form-group" style={{ flex: 1 }}>
+                                        <label>Car Model</label>
+                                        <input
+                                            type="text"
+                                            value={carModel}
+                                            onChange={(e) => setCarModel(e.target.value)}
+                                            placeholder="e.g. Toyota Corolla"
+                                        />
+                                    </div>
+                                    <div className="form-group" style={{ flex: 1 }}>
+                                        <label>Years of Experience</label>
+                                        <input
+                                            type="number"
+                                            value={experience}
+                                            onChange={(e) => setExperience(e.target.value)}
+                                            min="0"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="form-group">
+                                    <label>Short Bio</label>
+                                    <textarea
+                                        value={bio}
+                                        onChange={(e) => setBio(e.target.value)}
+                                        placeholder="Tell students a bit about yourself and your teaching style..."
+                                        style={{ width: '100%', padding: '10px', borderRadius: '7px', border: '1px solid #cbd5e1', minHeight: '80px', fontFamily: 'Arial' }}
+                                    ></textarea>
+                                </div>
+                            </>
                         )}
 
                         <button type="submit" className="primary-button" style={{ width: '100%', marginTop: '10px' }}>
@@ -316,7 +367,7 @@ function Settings() {
                         </button>
                     </form>
 
-                    {/* NEW: TIME OFF SECTION FOR INSTRUCTORS */}
+                    {/* TIME OFF SECTION FOR INSTRUCTORS */}
                     {user.role === 'instructor' && (
                         <>
                             <div className="settings-divider"></div>
