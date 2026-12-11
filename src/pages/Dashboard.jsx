@@ -207,6 +207,7 @@ function Dashboard() {
                         <Link to="/dashboard" className="active">Admin Overview</Link>
                         <Link to="/manage-users">Manage Users</Link>
                         <Link to="/manage-documents">Student Docs 📄</Link>
+                        <Link to="/manage-fleet">Manage Fleet 🚗</Link>
                         <Link to="/settings">Settings</Link>
                     </div>
                 </div>

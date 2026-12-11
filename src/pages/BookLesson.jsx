@@ -139,12 +139,26 @@ function BookLesson() {
                                 </div>
                                 <div>
                                     <h4 style={{ margin: '0 0 5px 0', color: '#123b70', fontSize: '16px' }}>{selectedInstructorDetails.name}</h4>
-                                    {selectedInstructorDetails.car_model && (
-                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#64748b' }}>🚗 Drives a <strong>{selectedInstructorDetails.car_model}</strong></p>
-                                    )}
+
+                                    {/* Vehicle Info (Prioritizes Fleet Vehicle, falls back to manually typed Car Model) */}
+                                    {selectedInstructorDetails.make && selectedInstructorDetails.model ? (
+                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#64748b' }}>
+                                            🚗 Will be driving: <strong>{selectedInstructorDetails.make} {selectedInstructorDetails.model}</strong> ({selectedInstructorDetails.registration}) • {selectedInstructorDetails.transmission}
+                                        </p>
+                                    ) : selectedInstructorDetails.car_model ? (
+                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#64748b' }}>
+                                            🚗 Drives a <strong>{selectedInstructorDetails.car_model}</strong>
+                                        </p>
+                                    ) : null}
+
+                                    {/* Experience Info */}
                                     {selectedInstructorDetails.experience_years > 0 && (
-                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#64748b' }}>⭐ {selectedInstructorDetails.experience_years} years of experience</p>
+                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#64748b' }}>
+                                            ⭐ {selectedInstructorDetails.experience_years} years of experience
+                                        </p>
                                     )}
+
+                                    {/* Bio Info */}
                                     {selectedInstructorDetails.bio && (
                                         <p style={{ margin: 0, fontSize: '13px', color: '#475569', fontStyle: 'italic' }}>"{selectedInstructorDetails.bio}"</p>
                                     )}

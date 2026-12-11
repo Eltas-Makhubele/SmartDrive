@@ -12,6 +12,7 @@ import ResetPassword from './pages/ResetPassword';
 import LearnerPrep from './pages/LearnerPrep';
 import MockTest from './pages/MockTest';
 import ManageDocuments from './pages/ManageDocuments';
+import ManageFleet from './pages/ManageFleet';
 import './App.css';
 
 function App() {
@@ -32,6 +33,7 @@ function App() {
             <Route path="/learner-prep" element={<LearnerPrep />} />
             <Route path="/mock-test" element={<MockTest />} />
             <Route path="/manage-documents" element={<ManageDocuments />} />
+                <Route path="/manage-fleet" element={<ManageFleet />} />
         </Routes>
     );
 }
