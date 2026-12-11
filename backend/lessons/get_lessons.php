@@ -13,13 +13,11 @@ if ($user_id) {
     try {
         /** @var PDO $pdo */
 
-        // We use a LEFT JOIN here.
-        // If a review exists, r.rating will have a number (1-5).
-        // If no review exists, r.rating will be NULL.
-        $query = "SELECT l.id, l.instructor_name, l.lesson_date, l.end_time, l.status, r.rating 
-                  FROM lessons l 
-                  LEFT JOIN reviews r ON l.id = r.lesson_id 
-                  WHERE l.user_id = :user_id 
+        // Added 'l.skills_taught' to the SELECT query
+        $query = "SELECT l.id, l.instructor_name, l.lesson_date, l.end_time, l.status, l.skills_taught, r.rating
+                  FROM lessons l
+                  LEFT JOIN reviews r ON l.id = r.lesson_id
+                  WHERE l.user_id = :user_id
                   ORDER BY l.lesson_date ASC";
 
         $stmt = $pdo->prepare($query);
