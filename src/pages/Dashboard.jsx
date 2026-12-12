@@ -41,7 +41,21 @@ function Dashboard() {
     const [lessonToComplete, setLessonToComplete] = useState(null);
     const [selectedSkills, setSelectedSkills] = useState([]);
 
+    // NEW: Dark Mode state
+    const [darkMode, setDarkMode] = useState(false);
+
     const API_URL = import.meta.env.VITE_API_URL || '';
+
+    // NEW: Check local storage for saved theme on load
+    useEffect(() => {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            setDarkMode(true);
+            document.body.setAttribute('data-theme', 'dark');
+        } else {
+            document.body.removeAttribute('data-theme');
+        }
+    }, []);
 
     useEffect(() => {
         const storedUser = localStorage.getItem('user');
@@ -174,20 +188,37 @@ function Dashboard() {
         navigate('/login');
     };
 
+    // NEW: Theme Toggle Logic
+    const toggleTheme = () => {
+        if (darkMode) {
+            document.body.removeAttribute('data-theme');
+            localStorage.setItem('theme', 'light');
+            setDarkMode(false);
+        } else {
+            document.body.setAttribute('data-theme', 'dark');
+            localStorage.setItem('theme', 'dark');
+            setDarkMode(true);
+        }
+    };
+
     if (!user || isLoading) return <LoadingSpinner />;
 
     const DashboardHeader = ({ title, subtitle, icon }) => (
         <div className="dashboard-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                <div style={{ width: '65px', height: '65px', borderRadius: '50%', overflow: 'hidden', background: '#e2e8f0', border: '3px solid #16a36a', flexShrink: 0 }}>
+                <div style={{ width: '65px', height: '65px', borderRadius: '50%', overflow: 'hidden', background: 'var(--border-color)', border: '3px solid #16a36a', flexShrink: 0 }}>
                     {user.avatar ? <img src={`${API_URL}/backend/uploads/${user.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>👤</div>}
                 </div>
                 <div>
-                    <h1 style={{ margin: 0, fontSize: '28px', color: '#123b70' }}>{title} {icon}</h1>
-                    <p style={{ color: '#64748b', marginTop: '5px', fontSize: '14px' }}>{subtitle}</p>
+                    <h1 style={{ margin: 0, fontSize: '28px', color: 'var(--header-text)' }}>{title} {icon}</h1>
+                    <p style={{ color: 'var(--text-muted)', marginTop: '5px', fontSize: '14px' }}>{subtitle}</p>
                 </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                {/* NEW: Theme Toggle Button */}
+                <button onClick={toggleTheme} style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer' }} title="Toggle Dark Mode">
+                    {darkMode ? '🌞' : '🌙'}
+                </button>
                 <NotificationBell userId={user.id} API_URL={API_URL} />
                 <button onClick={handleLogout} className="logout-btn">Logout</button>
             </div>
@@ -214,35 +245,39 @@ function Dashboard() {
                 <div className="dashboard-content">
                     <div className="dashboard-header">
                         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                            <div style={{ width: '65px', height: '65px', borderRadius: '50%', overflow: 'hidden', background: '#e2e8f0', border: '3px solid #16a36a', flexShrink: 0 }}>
+                            <div style={{ width: '65px', height: '65px', borderRadius: '50%', overflow: 'hidden', background: 'var(--border-color)', border: '3px solid #16a36a', flexShrink: 0 }}>
                                 {user.avatar ? <img src={`${API_URL}/backend/uploads/${user.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '28px' }}>👤</div>}
                             </div>
                             <div>
-                                <h1 style={{ margin: 0, fontSize: '28px', color: '#123b70' }}>Admin Portal, {user.name}! 👑</h1>
-                                <p style={{ color: '#64748b', marginTop: '5px', fontSize: '14px' }}>School Management Dashboard</p>
+                                <h1 style={{ margin: 0, fontSize: '28px', color: 'var(--header-text)' }}>Admin Portal, {user.name}! 👑</h1>
+                                <p style={{ color: 'var(--text-muted)', marginTop: '5px', fontSize: '14px' }}>School Management Dashboard</p>
                             </div>
                         </div>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                             <a href={`${API_URL}/backend/lessons/export_reports.php`} target="_blank" rel="noreferrer" className="primary-button" style={{ textDecoration: 'none', background: '#3b82f6', display: 'inline-block' }}>Export CSV 📊</a>
+                            {/* NEW: Admin Theme Toggle */}
+                            <button onClick={toggleTheme} style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer' }} title="Toggle Dark Mode">
+                                {darkMode ? '🌞' : '🌙'}
+                            </button>
                             <NotificationBell userId={user.id} API_URL={API_URL} />
                             <button onClick={handleLogout} className="logout-btn">Logout</button>
                         </div>
                     </div>
                     <div className="dashboard-cards">
-                        <div className="dash-card" style={{ borderTop: '4px solid #3b82f6' }}><h3>🎓 Total Students</h3><h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{adminStats?.students || 0}</h2></div>
-                        <div className="dash-card" style={{ borderTop: '4px solid #16a36a' }}><h3>👨‍🏫 Total Instructors</h3><h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{adminStats?.instructors || 0}</h2></div>
-                        <div className="dash-card" style={{ borderTop: '4px solid #f59e0b' }}><h3>📅 Total Lessons</h3><h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{adminStats?.lessons || 0}</h2></div>
-                        <div className="dash-card" style={{ borderTop: '4px solid #8b5cf6' }}><h3>💰 Total Revenue</h3><h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>R {adminStats?.revenue || 0}</h2></div>
+                        <div className="dash-card" style={{ borderTop: '4px solid #3b82f6' }}><h3>🎓 Total Students</h3><h2 style={{ color: 'var(--header-text)', fontSize: '32px', marginTop: '10px' }}>{adminStats?.students || 0}</h2></div>
+                        <div className="dash-card" style={{ borderTop: '4px solid #16a36a' }}><h3>👨‍🏫 Total Instructors</h3><h2 style={{ color: 'var(--header-text)', fontSize: '32px', marginTop: '10px' }}>{adminStats?.instructors || 0}</h2></div>
+                        <div className="dash-card" style={{ borderTop: '4px solid #f59e0b' }}><h3>📅 Total Lessons</h3><h2 style={{ color: 'var(--header-text)', fontSize: '32px', marginTop: '10px' }}>{adminStats?.lessons || 0}</h2></div>
+                        <div className="dash-card" style={{ borderTop: '4px solid #8b5cf6' }}><h3>💰 Total Revenue</h3><h2 style={{ color: 'var(--header-text)', fontSize: '32px', marginTop: '10px' }}>R {adminStats?.revenue || 0}</h2></div>
                     </div>
                     <div className="dash-card" style={{ marginTop: '30px', gridColumn: '1 / -1' }}>
                         <h3>📊 Lessons per Instructor</h3>
                         <div style={{ width: '100%', height: 300, marginTop: '20px' }}>
                             <ResponsiveContainer>
                                 <BarChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                    <XAxis dataKey="instructor_name" tick={{fill: '#64748b'}} />
-                                    <YAxis allowDecimals={false} tick={{fill: '#64748b'}} />
-                                    <Tooltip cursor={{fill: '#f8fafc'}} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" />
+                                    <XAxis dataKey="instructor_name" tick={{fill: 'var(--text-muted)'}} />
+                                    <YAxis allowDecimals={false} tick={{fill: 'var(--text-muted)'}} />
+                                    <Tooltip cursor={{fill: 'var(--border-color)'}} contentStyle={{ borderRadius: '8px', border: 'none', background: 'var(--bg-card)', color: 'var(--text-main)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
                                     <Bar dataKey="bookings" fill="#16a36a" radius={[4, 4, 0, 0]} barSize={40} />
                                 </BarChart>
                             </ResponsiveContainer>
@@ -252,14 +287,14 @@ function Dashboard() {
                         <h3>📋 Recent Bookings (School Wide)</h3>
                         <div style={{ overflowX: 'auto', marginTop: '15px' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                                <thead><tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b', fontSize: '14px' }}><th style={{ padding: '10px' }}>Student</th><th style={{ padding: '10px' }}>Instructor</th><th style={{ padding: '10px' }}>Date & Time</th><th style={{ padding: '10px' }}>Status</th></tr></thead>
+                                <thead><tr style={{ borderBottom: '2px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '14px' }}><th style={{ padding: '10px' }}>Student</th><th style={{ padding: '10px' }}>Instructor</th><th style={{ padding: '10px' }}>Date & Time</th><th style={{ padding: '10px' }}>Status</th></tr></thead>
                                 <tbody>
-                                {recentBookings.length === 0 ? (<tr><td colSpan="4" style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>No bookings found.</td></tr>) : (
+                                {recentBookings.length === 0 ? (<tr><td colSpan="4" style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)' }}>No bookings found.</td></tr>) : (
                                     recentBookings.map((booking) => (
-                                        <tr key={booking.id} style={{ borderBottom: '1px solid #e2e8f0', fontSize: '14px' }}>
-                                            <td style={{ padding: '10px', fontWeight: 'bold', color: '#123b70' }}>{booking.student_name}</td>
+                                        <tr key={booking.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '14px' }}>
+                                            <td style={{ padding: '10px', fontWeight: 'bold', color: 'var(--header-text)' }}>{booking.student_name}</td>
                                             <td style={{ padding: '10px', color: '#16a36a', fontWeight: 'bold' }}>{booking.instructor_name}</td>
-                                            <td style={{ padding: '10px', color: '#64748b' }}>{new Date(booking.lesson_date).toLocaleDateString()} at {new Date(booking.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                                            <td style={{ padding: '10px', color: 'var(--text-muted)' }}>{new Date(booking.lesson_date).toLocaleDateString()} at {new Date(booking.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
                                             <td style={{ padding: '10px' }}><span style={{ background: booking.status === 'Completed' ? '#e0f2fe' : '#dcfce7', color: booking.status === 'Completed' ? '#0284c7' : '#16a34a', padding: '3px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold' }}>{booking.status}</span></td>
                                         </tr>
                                     ))
@@ -294,14 +329,14 @@ function Dashboard() {
 
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left', margin: '20px 0' }}>
                                 {SKILLS_LIST.map(skill => (
-                                    <label key={skill} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '10px', background: selectedSkills.includes(skill) ? '#dcfce7' : '#f8fafc', borderRadius: '8px', border: `1px solid ${selectedSkills.includes(skill) ? '#16a36a' : '#e2e8f0'}` }}>
+                                    <label key={skill} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '10px', background: selectedSkills.includes(skill) ? '#dcfce7' : 'var(--bg-main)', borderRadius: '8px', border: `1px solid ${selectedSkills.includes(skill) ? '#16a36a' : 'var(--border-color)'}` }}>
                                         <input
                                             type="checkbox"
                                             checked={selectedSkills.includes(skill)}
                                             onChange={() => toggleSkill(skill)}
                                             style={{ width: '18px', height: '18px', accentColor: '#16a36a' }}
                                         />
-                                        <span style={{ fontWeight: 'bold', color: selectedSkills.includes(skill) ? '#16a36a' : '#475569' }}>{skill}</span>
+                                        <span style={{ fontWeight: 'bold', color: selectedSkills.includes(skill) ? '#16a36a' : 'var(--text-main)' }}>{skill}</span>
                                     </label>
                                 ))}
                             </div>
@@ -333,11 +368,10 @@ function Dashboard() {
                             ) : (
                                 <ul style={{ listStyleType: 'none', padding: 0, marginTop: '10px' }}>
                                     {upcomingLessons.map((lesson) => (
-                                        <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                             <div>
-                                                {/* REMOVED THE MESSAGE BUTTON HERE */}
                                                 <strong style={{ color: '#16a36a' }}>{lesson.student_name}</strong><br/>
-                                                <span style={{ fontSize: '12px', color: '#64748b' }}>{new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                             </div>
                                             <button onClick={() => handleCompleteClick(lesson)} className="btn-secondary" style={{ padding: '5px 10px', fontSize: '12px' }}>Complete</button>
                                         </li>
@@ -353,15 +387,15 @@ function Dashboard() {
                             ) : (
                                 <ul style={{ listStyleType: 'none', padding: 0, marginTop: '10px', maxHeight: '250px', overflowY: 'auto' }}>
                                     {completedLessons.map((lesson) => (
-                                        <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0' }}>
+                                        <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid var(--border-color)' }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                                 <div>
-                                                    <strong style={{ color: '#123b70' }}>{lesson.student_name}</strong><br/>
-                                                    <span style={{ fontSize: '12px', color: '#64748b' }}>{new Date(lesson.lesson_date).toLocaleDateString()}</span>
+                                                    <strong style={{ color: 'var(--header-text)' }}>{lesson.student_name}</strong><br/>
+                                                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{new Date(lesson.lesson_date).toLocaleDateString()}</span>
                                                     {lesson.skills_taught && (
                                                         <div style={{ marginTop: '5px', display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                                                             {lesson.skills_taught.split(', ').map((skill, i) => (
-                                                                <span key={i} style={{ background: '#f1f5f9', color: '#475569', padding: '2px 6px', borderRadius: '4px', fontSize: '10px' }}>{skill}</span>
+                                                                <span key={i} style={{ background: 'var(--bg-main)', color: 'var(--text-muted)', padding: '2px 6px', borderRadius: '4px', fontSize: '10px' }}>{skill}</span>
                                                             ))}
                                                         </div>
                                                     )}
@@ -376,22 +410,22 @@ function Dashboard() {
 
                         <div className="dash-card" style={{ borderTop: '4px solid #f59e0b' }}>
                             <h3>⭐ My Rating</h3>
-                            <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>{instructorRating} <span style={{ fontSize: '16px', color: '#64748b' }}>/ 5.0</span></h2>
+                            <h2 style={{ color: 'var(--header-text)', fontSize: '32px', marginTop: '10px' }}>{instructorRating} <span style={{ fontSize: '16px', color: 'var(--text-muted)' }}>/ 5.0</span></h2>
                             <p style={{ color: '#f59e0b', fontSize: '20px' }}>{'★'.repeat(Math.round(instructorRating))}{'☆'.repeat(5 - Math.round(instructorRating))}</p>
-                            <p style={{ fontSize: '12px', color: '#64748b' }}>Based on {totalReviews} review{totalReviews !== 1 ? 's' : ''}</p>
+                            <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Based on {totalReviews} review{totalReviews !== 1 ? 's' : ''}</p>
                         </div>
 
                         <div className="dash-card" style={{ borderTop: '4px solid #8b5cf6' }}>
                             <h3>💰 My Earnings</h3>
-                            <h2 style={{ color: '#123b70', fontSize: '32px', marginTop: '10px' }}>R {instructorEarnings}</h2>
-                            <p style={{ fontSize: '12px', color: '#64748b', marginTop: '5px' }}>Based on {completedLessons.length} completed lessons</p>
+                            <h2 style={{ color: 'var(--header-text)', fontSize: '32px', marginTop: '10px' }}>R {instructorEarnings}</h2>
+                            <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '5px' }}>Based on {completedLessons.length} completed lessons</p>
                         </div>
 
                         <div className="dash-card">
                             <h3>🎓 My Students</h3>
                             {uniqueStudents.length === 0 ? (<p>You currently have no assigned students.</p>) : (
                                 <ul style={{ listStyleType: 'none', padding: 0, marginTop: '10px' }}>
-                                    {uniqueStudents.map((student, index) => (<li key={index} style={{ marginBottom: '8px', fontSize: '14px', color: '#334155' }}>👤 {student}</li>))}
+                                    {uniqueStudents.map((student, index) => (<li key={index} style={{ marginBottom: '8px', fontSize: '14px', color: 'var(--text-main)' }}>👤 {student}</li>))}
                                 </ul>
                             )}
                         </div>
@@ -401,12 +435,12 @@ function Dashboard() {
                             {instructorReviews.length === 0 ? (<p>No written feedback yet.</p>) : (
                                 <div style={{ maxHeight: '250px', overflowY: 'auto', marginTop: '10px' }}>
                                     {instructorReviews.map((review, index) => (
-                                        <div key={index} style={{ padding: '15px 0', borderBottom: '1px solid #e2e8f0' }}>
+                                        <div key={index} style={{ padding: '15px 0', borderBottom: '1px solid var(--border-color)' }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
-                                                <strong style={{ color: '#123b70' }}>{review.student_name}</strong>
+                                                <strong style={{ color: 'var(--header-text)' }}>{review.student_name}</strong>
                                                 <span style={{ color: '#f59e0b', fontSize: '14px' }}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span>
                                             </div>
-                                            <p style={{ color: '#64748b', fontSize: '14px', fontStyle: 'italic' }}>"{review.comment || 'No comment provided.'}"</p>
+                                            <p style={{ color: 'var(--text-muted)', fontSize: '14px', fontStyle: 'italic' }}>"{review.comment || 'No comment provided.'}"</p>
                                         </div>
                                     ))}
                                 </div>
@@ -425,7 +459,7 @@ function Dashboard() {
     const completedLessons = lessons.filter(l => l.status === 'Completed').length;
     const progressPercentage = totalLessons === 0 ? 0 : Math.round((completedLessons / totalLessons) * 100);
 
-    // NEW: Calculate skills mastered
+    // Calculate skills mastered
     const allSkills = lessons.filter(l => l.status === 'Completed' && l.skills_taught).flatMap(l => l.skills_taught.split(', '));
     const uniqueSkillsMastered = [...new Set(allSkills)];
     const skillsPercentage = Math.round((uniqueSkillsMastered.length / SKILLS_LIST.length) * 100);
@@ -479,10 +513,10 @@ function Dashboard() {
                         {lessons.filter(l => l.status === 'Scheduled').length === 0 ? (<p>You have no upcoming lessons scheduled. Book one today!</p>) : (
                             <ul style={{ listStyleType: 'none', padding: 0, marginTop: '10px' }}>
                                 {lessons.filter(l => l.status === 'Scheduled').map((lesson) => (
-                                    <li key={lesson.id} style={{ marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <li key={lesson.id} style={{ marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                         <div>
                                             <strong style={{ color: '#16a36a' }}>{lesson.instructor_name}</strong><br/>
-                                            <span style={{ fontSize: '14px', color: '#64748b' }}>{new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                            <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>{new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                         </div>
                                         <button onClick={() => setLessonToDelete(lesson)} style={{ background: '#ef4444', color: 'white', border: 'none', padding: '5px 10px', borderRadius: '5px', cursor: 'pointer', fontSize: '12px' }}>Cancel</button>
                                     </li>
@@ -491,13 +525,12 @@ function Dashboard() {
                         )}
                     </div>
 
-                    {/* Skills Mastered Card */}
                     <div className="dash-card">
                         <h3>🏆 Skills Mastered</h3>
-                        <p style={{ fontSize: '14px', color: '#64748b', marginBottom: '10px' }}>
+                        <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '10px' }}>
                             You have mastered <strong>{uniqueSkillsMastered.length}</strong> out of <strong>{SKILLS_LIST.length}</strong> core driving skills.
                         </p>
-                        <div style={{ width: '100%', background: '#e2e8f0', borderRadius: '10px', height: '10px', marginBottom: '15px' }}>
+                        <div style={{ width: '100%', background: 'var(--border-color)', borderRadius: '10px', height: '10px', marginBottom: '15px' }}>
                             <div style={{ width: `${skillsPercentage}%`, background: '#8b5cf6', borderRadius: '10px', height: '10px', transition: '0.3s' }}></div>
                         </div>
                         <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
@@ -512,7 +545,7 @@ function Dashboard() {
                     <div className="dash-card">
                         <h3>📈 Lesson Progress</h3>
                         <p>You have completed <strong>{completedLessons}</strong> out of <strong>{totalLessons}</strong> total lessons.</p>
-                        <div style={{ width: '100%', background: '#e2e8f0', borderRadius: '10px', marginTop: '15px', height: '10px' }}>
+                        <div style={{ width: '100%', background: 'var(--border-color)', borderRadius: '10px', marginTop: '15px', height: '10px' }}>
                             <div style={{ width: `${progressPercentage}%`, background: '#16a36a', borderRadius: '10px', height: '10px', transition: '0.3s' }}></div>
                         </div>
                         <p style={{ textAlign: 'right', marginTop: '5px', fontSize: '12px', fontWeight: 'bold', color: '#16a36a' }}>{progressPercentage}%</p>
