@@ -13,10 +13,11 @@ if ($user_id) {
     try {
         /** @var PDO $pdo */
 
-        // Added 'l.skills_taught' to the SELECT query
-        $query = "SELECT l.id, l.instructor_name, l.lesson_date, l.end_time, l.status, l.skills_taught, r.rating
+        // Added u.id AS instructor_id to allow messaging
+        $query = "SELECT l.id, l.instructor_name, l.lesson_date, l.end_time, l.status, l.skills_taught, r.rating, u.id AS instructor_id
                   FROM lessons l
                   LEFT JOIN reviews r ON l.id = r.lesson_id
+                  LEFT JOIN users u ON l.instructor_name = u.name AND u.role = 'instructor'
                   WHERE l.user_id = :user_id
                   ORDER BY l.lesson_date ASC";
 

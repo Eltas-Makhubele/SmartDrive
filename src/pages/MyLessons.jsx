@@ -105,22 +105,17 @@ function MyLessons() {
         }
     };
 
-    // Handle the date change and check for weekends
     const handleDateChange = (e) => {
         const selectedDate = e.target.value;
         if (!selectedDate) {
             setNewDate('');
             return;
         }
-
-        // Force local timezone to avoid timezone shifting bugs
         const dateObj = new Date(selectedDate + 'T00:00:00');
         const dayOfWeek = dateObj.getDay();
-
-        // 0 = Sunday, 6 = Saturday
         if (dayOfWeek === 0 || dayOfWeek === 6) {
             setToast({ message: "Weekends are not allowed. Please select a weekday.", type: "error" });
-            setNewDate(''); // Instantly clear the invalid date
+            setNewDate('');
         } else {
             setNewDate(selectedDate);
         }
@@ -174,7 +169,6 @@ function MyLessons() {
 
     if (!user || isLoading) return <LoadingSpinner />;
 
-    // Determine if the submit button should be disabled
     const isWeekend = newDate ? [0, 6].includes(new Date(newDate + 'T00:00:00').getDay()) : false;
     const isSubmitDisabled = !newDate || !newTime || isWeekend;
 
@@ -316,7 +310,11 @@ function MyLessons() {
                             {filteredLessons.map((lesson) => (
                                 <div key={lesson.id} style={{ padding: '20px', border: '1px solid #e2e8f0', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc' }}>
                                     <div>
-                                        <h3 style={{ color: '#123b70', marginBottom: '5px' }}>Instructor: {lesson.instructor_name}</h3>
+                                        {/* REMOVED THE MESSAGE BUTTON HERE */}
+                                        <h3 style={{ color: '#123b70', marginBottom: '5px' }}>
+                                            Instructor: {lesson.instructor_name}
+                                        </h3>
+
                                         <p style={{ color: '#64748b', fontSize: '14px' }}>
                                             <strong>Time:</strong> {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                             {' - '}

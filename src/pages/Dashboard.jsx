@@ -37,7 +37,7 @@ function Dashboard() {
     const [timeLeft, setTimeLeft] = useState('');
     const navigate = useNavigate();
 
-    // NEW: Skills Tracker states
+    // Skills Tracker states
     const [lessonToComplete, setLessonToComplete] = useState(null);
     const [selectedSkills, setSelectedSkills] = useState([]);
 
@@ -135,7 +135,7 @@ function Dashboard() {
 
     const handleCompleteClick = (lesson) => {
         setLessonToComplete(lesson);
-        setSelectedSkills([]); // Reset selection
+        setSelectedSkills([]);
     };
 
     const toggleSkill = (skill) => {
@@ -285,7 +285,7 @@ function Dashboard() {
             <div className="dashboard-container">
                 {toast && <div className="toast-container"><Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /></div>}
 
-                {/* NEW: Skills Completion Modal */}
+                {/* Skills Completion Modal */}
                 {lessonToComplete && (
                     <div className="modal-overlay">
                         <div className="modal-content" style={{ maxWidth: '500px' }}>
@@ -335,6 +335,7 @@ function Dashboard() {
                                     {upcomingLessons.map((lesson) => (
                                         <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                             <div>
+                                                {/* REMOVED THE MESSAGE BUTTON HERE */}
                                                 <strong style={{ color: '#16a36a' }}>{lesson.student_name}</strong><br/>
                                                 <span style={{ fontSize: '12px', color: '#64748b' }}>{new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                             </div>
@@ -490,7 +491,7 @@ function Dashboard() {
                         )}
                     </div>
 
-                    {/* NEW: Skills Mastered Card */}
+                    {/* Skills Mastered Card */}
                     <div className="dash-card">
                         <h3>🏆 Skills Mastered</h3>
                         <p style={{ fontSize: '14px', color: '#64748b', marginBottom: '10px' }}>

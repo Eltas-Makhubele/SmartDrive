@@ -13,8 +13,8 @@ if ($instructor_name) {
     try {
         /** @var PDO $pdo */
 
-        // 1. Fetch lessons (Added 'l.skills_taught')
-        $query = "SELECT l.id, l.lesson_date, l.end_time, l.status, l.skills_taught, u.name AS student_name
+        // Added l.user_id AS student_id
+        $query = "SELECT l.id, l.lesson_date, l.end_time, l.status, l.skills_taught, l.user_id AS student_id, u.name AS student_name
                   FROM lessons l
                   JOIN users u ON l.user_id = u.id
                   WHERE l.instructor_name = :instructor_name
@@ -24,7 +24,6 @@ if ($instructor_name) {
         $stmt->execute();
         $lessons = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // 2. Fetch rating stats
         $ratingQuery = "SELECT AVG(rating) as average_rating, COUNT(id) as total_reviews
                         FROM reviews WHERE instructor_name = :instructor_name";
         $ratingStmt = $pdo->prepare($ratingQuery);
@@ -35,7 +34,6 @@ if ($instructor_name) {
         $average_rating = $ratingData['average_rating'] ? round($ratingData['average_rating'], 1) : 0;
         $total_reviews = $ratingData['total_reviews'];
 
-        // 3. Fetch written reviews
         $reviewsQuery = "SELECT r.rating, r.comment, r.created_at, u.name AS student_name
                          FROM reviews r
                          JOIN users u ON r.student_id = u.id
@@ -46,7 +44,6 @@ if ($instructor_name) {
         $reviewsStmt->execute();
         $reviews = $reviewsStmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // 4. Calculate total earnings
         $earningsQuery = "SELECT SUM(price) as total FROM lessons WHERE instructor_name = :instructor_name";
         $earningsStmt = $pdo->prepare($earningsQuery);
         $earningsStmt->bindParam(':instructor_name', $instructor_name);
