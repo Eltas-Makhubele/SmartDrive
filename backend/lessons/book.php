@@ -87,7 +87,24 @@ try {
         exit;
     }
 
-    // 7. Check instructor availability
+    // 7. NEW: Check if the instructor's assigned vehicle is out of order
+    $checkVehicle = "
+        SELECT v.status
+        FROM vehicles v
+        JOIN users u ON v.assigned_instructor_id = u.id
+        WHERE u.name = :instructor_name
+        LIMIT 1
+    ";
+    $stmt = $pdo->prepare($checkVehicle);
+    $stmt->execute([':instructor_name' => $data->instructor_name]);
+    $vehicle = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($vehicle && $vehicle['status'] === 'Out of Order') {
+        echo json_encode(["status" => "error", "message" => "This instructor's vehicle is currently out of order. They cannot take bookings right now."]);
+        exit;
+    }
+
+    // 8. Check instructor availability
     $checkInstructor = "SELECT id FROM lessons WHERE instructor_name = :instructor_name AND status = 'Scheduled' AND lesson_date < :new_end AND COALESCE(end_time, DATE_ADD(lesson_date, INTERVAL 15 MINUTE)) > :new_start LIMIT 1";
     $stmt = $pdo->prepare($checkInstructor);
     $stmt->execute([':instructor_name' => $data->instructor_name, ':new_end' => $formatted_end_time, ':new_start' => $formatted_date]);
@@ -96,7 +113,7 @@ try {
         exit;
     }
 
-    // 8. Check student availability
+    // 9. Check student availability
     $checkStudent = "SELECT id FROM lessons WHERE user_id = :user_id AND status = 'Scheduled' AND lesson_date < :new_end AND COALESCE(end_time, DATE_ADD(lesson_date, INTERVAL 15 MINUTE)) > :new_start LIMIT 1";
     $stmt = $pdo->prepare($checkStudent);
     $stmt->execute([':user_id' => $data->user_id, ':new_end' => $formatted_end_time, ':new_start' => $formatted_date]);
@@ -105,7 +122,7 @@ try {
         exit;
     }
 
-    // 9. Save the booking (WITH PRICE)
+    // 10. Save the booking (WITH PRICE)
     $query = "
         INSERT INTO lessons
         (user_id, instructor_name, lesson_date, end_time, status, price)
@@ -121,7 +138,7 @@ try {
     ]);
 
     if ($success) {
-        // NEW: Create a notification for the instructor
+        // Create a notification for the instructor
         $instStmt = $pdo->prepare("SELECT id FROM users WHERE name = :name AND role = 'instructor' LIMIT 1");
         $instStmt->execute([':name' => $data->instructor_name]);
         $instructor = $instStmt->fetch(PDO::FETCH_ASSOC);

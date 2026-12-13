@@ -33,6 +33,13 @@ if (!empty($data->id) && !empty($data->name) && !empty($data->email)) {
         if (isset($data->bio)) $query .= ", bio = :bio";
         if (isset($data->car_model)) $query .= ", car_model = :car_model";
         if (isset($data->experience_years)) $query .= ", experience_years = :experience_years";
+
+        // NEW: Medical fields
+        if (isset($data->blood_type)) $query .= ", blood_type = :blood_type";
+        if (isset($data->medical_conditions)) $query .= ", medical_conditions = :medical_conditions";
+        if (isset($data->emergency_contact_name)) $query .= ", emergency_contact_name = :emergency_contact_name";
+        if (isset($data->emergency_contact_phone)) $query .= ", emergency_contact_phone = :emergency_contact_phone";
+
         $query .= " WHERE id = :id";
 
         $stmt = $pdo->prepare($query);
@@ -45,8 +52,13 @@ if (!empty($data->id) && !empty($data->name) && !empty($data->email)) {
         if (isset($data->car_model)) $stmt->bindParam(':car_model', $data->car_model);
         if (isset($data->experience_years)) $stmt->bindParam(':experience_years', $data->experience_years);
 
+        if (isset($data->blood_type)) $stmt->bindParam(':blood_type', $data->blood_type);
+        if (isset($data->medical_conditions)) $stmt->bindParam(':medical_conditions', $data->medical_conditions);
+        if (isset($data->emergency_contact_name)) $stmt->bindParam(':emergency_contact_name', $data->emergency_contact_name);
+        if (isset($data->emergency_contact_phone)) $stmt->bindParam(':emergency_contact_phone', $data->emergency_contact_phone);
+
         if ($stmt->execute()) {
-            $userQuery = "SELECT id, name, email, role, avatar, working_days, bio, car_model, experience_years FROM users WHERE id = :id";
+            $userQuery = "SELECT * FROM users WHERE id = :id";
             $userStmt = $pdo->prepare($userQuery);
             $userStmt->bindParam(':id', $data->id);
             $userStmt->execute();

@@ -9,7 +9,9 @@ require_once '../config/database.php';
 
 try {
     /** @var PDO $pdo */
-    $query = "SELECT id, name, email, role FROM users ORDER BY id DESC";
+
+    // Added 'avatar' to the SELECT query
+    $query = "SELECT id, name, email, role, avatar FROM users ORDER BY id DESC";
     $stmt = $pdo->query($query);
     $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

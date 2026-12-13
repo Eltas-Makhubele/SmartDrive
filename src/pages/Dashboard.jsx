@@ -6,12 +6,8 @@ import NotificationBell from '../components/NotificationBell';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const SKILLS_LIST = [
-    "Parallel Parking",
-    "Hill Starts",
-    "Highway Driving",
-    "Intersections & Turns",
-    "Emergency Braking",
-    "Reversing"
+    "Parallel Parking", "Hill Starts", "Highway Driving",
+    "Intersections & Turns", "Emergency Braking", "Reversing"
 ];
 
 function Dashboard() {
@@ -37,16 +33,14 @@ function Dashboard() {
     const [timeLeft, setTimeLeft] = useState('');
     const navigate = useNavigate();
 
-    // Skills Tracker states
+    // Skills Tracker & Medical states
     const [lessonToComplete, setLessonToComplete] = useState(null);
     const [selectedSkills, setSelectedSkills] = useState([]);
-
-    // NEW: Dark Mode state
+    const [studentToView, setStudentToView] = useState(null);
     const [darkMode, setDarkMode] = useState(false);
 
     const API_URL = import.meta.env.VITE_API_URL || '';
 
-    // NEW: Check local storage for saved theme on load
     useEffect(() => {
         const savedTheme = localStorage.getItem('theme');
         if (savedTheme === 'dark') {
@@ -62,16 +56,10 @@ function Dashboard() {
         if (storedUser) {
             const parsedUser = JSON.parse(storedUser);
             setUser(parsedUser);
-
-            if (parsedUser.role === 'student') {
-                fetchStudentLessons(parsedUser.id);
-            } else if (parsedUser.role === 'instructor') {
-                fetchInstructorLessons(parsedUser.name);
-            } else if (parsedUser.role === 'admin') {
-                fetchAdminData();
-            } else {
-                setIsLoading(false);
-            }
+            if (parsedUser.role === 'student') fetchStudentLessons(parsedUser.id);
+            else if (parsedUser.role === 'instructor') fetchInstructorLessons(parsedUser.name);
+            else if (parsedUser.role === 'admin') fetchAdminData();
+            else setIsLoading(false);
         } else {
             navigate('/login');
         }
@@ -94,49 +82,37 @@ function Dashboard() {
 
     const fetchStudentLessons = (userId) => {
         fetch(`${API_URL}/backend/lessons/get_lessons.php?user_id=${userId}`)
-            .then(res => res.json())
-            .then(data => { if (data.status === 'success') setLessons(data.lessons); })
-            .catch(err => console.error(err))
-            .finally(() => setIsLoading(false));
+            .then(res => res.json()).then(data => { if (data.status === 'success') setLessons(data.lessons); })
+            .catch(err => console.error(err)).finally(() => setIsLoading(false));
     };
 
     const fetchInstructorLessons = (instructorName) => {
         fetch(`${API_URL}/backend/lessons/get_instructor_lessons.php?instructor_name=${encodeURIComponent(instructorName)}`)
-            .then(res => res.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    setInstructorLessons(data.lessons);
-                    setInstructorRating(data.average_rating);
-                    setTotalReviews(data.total_reviews);
-                    setInstructorReviews(data.reviews);
-                    setInstructorEarnings(data.total_earnings);
-                }
-            })
-            .catch(err => console.error(err))
-            .finally(() => setIsLoading(false));
+            .then(res => res.json()).then(data => {
+            if (data.status === 'success') {
+                setInstructorLessons(data.lessons);
+                setInstructorRating(data.average_rating);
+                setTotalReviews(data.total_reviews);
+                setInstructorReviews(data.reviews);
+                setInstructorEarnings(data.total_earnings);
+            }
+        }).catch(err => console.error(err)).finally(() => setIsLoading(false));
     };
 
     const fetchAdminData = () => {
         fetch(`${API_URL}/backend/lessons/get_admin_stats.php`)
-            .then(res => res.json())
-            .then(data => {
-                if (data.status === 'success') {
-                    setAdminStats(data.stats);
-                    setRecentBookings(data.recentBookings);
-                    setChartData(data.chartData);
-                }
-            })
-            .catch(err => console.error(err))
-            .finally(() => setIsLoading(false));
+            .then(res => res.json()).then(data => {
+            if (data.status === 'success') {
+                setAdminStats(data.stats); setRecentBookings(data.recentBookings); setChartData(data.chartData);
+            }
+        }).catch(err => console.error(err)).finally(() => setIsLoading(false));
     };
 
     const confirmCancel = async () => {
         if (!lessonToDelete) return;
         try {
             const response = await fetch(`${API_URL}/backend/lessons/cancel_lesson.php`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ lesson_id: lessonToDelete.id })
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lesson_id: lessonToDelete.id })
             });
             const result = await response.json();
             if (result.status === 'success') {
@@ -147,32 +123,20 @@ function Dashboard() {
         finally { setLessonToDelete(null); }
     };
 
-    const handleCompleteClick = (lesson) => {
-        setLessonToComplete(lesson);
-        setSelectedSkills([]);
-    };
-
+    const handleCompleteClick = (lesson) => { setLessonToComplete(lesson); setSelectedSkills([]); };
     const toggleSkill = (skill) => {
-        if (selectedSkills.includes(skill)) {
-            setSelectedSkills(selectedSkills.filter(s => s !== skill));
-        } else {
-            setSelectedSkills([...selectedSkills, skill]);
-        }
+        if (selectedSkills.includes(skill)) setSelectedSkills(selectedSkills.filter(s => s !== skill));
+        else setSelectedSkills([...selectedSkills, skill]);
     };
 
     const submitCompleteLesson = async () => {
         if (!lessonToComplete) return;
         try {
             const response = await fetch(`${API_URL}/backend/lessons/complete_lesson.php`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    lesson_id: lessonToComplete.id,
-                    skills: selectedSkills.join(', ')
-                })
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lesson_id: lessonToComplete.id, skills: selectedSkills.join(', ') })
             });
             const result = await response.json();
-
             if (result.status === 'success') {
                 setInstructorLessons(instructorLessons.map(l =>
                     l.id === lessonToComplete.id ? { ...l, status: 'Completed', skills_taught: selectedSkills.join(', ') } : l
@@ -183,22 +147,10 @@ function Dashboard() {
         } catch (error) { setToast({ message: "Could not connect to server.", type: "error" }); }
     };
 
-    const handleLogout = () => {
-        localStorage.removeItem('user');
-        navigate('/login');
-    };
-
-    // NEW: Theme Toggle Logic
+    const handleLogout = () => { localStorage.removeItem('user'); navigate('/login'); };
     const toggleTheme = () => {
-        if (darkMode) {
-            document.body.removeAttribute('data-theme');
-            localStorage.setItem('theme', 'light');
-            setDarkMode(false);
-        } else {
-            document.body.setAttribute('data-theme', 'dark');
-            localStorage.setItem('theme', 'dark');
-            setDarkMode(true);
-        }
+        if (darkMode) { document.body.removeAttribute('data-theme'); localStorage.setItem('theme', 'light'); setDarkMode(false); }
+        else { document.body.setAttribute('data-theme', 'dark'); localStorage.setItem('theme', 'dark'); setDarkMode(true); }
     };
 
     if (!user || isLoading) return <LoadingSpinner />;
@@ -215,7 +167,6 @@ function Dashboard() {
                 </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                {/* NEW: Theme Toggle Button */}
                 <button onClick={toggleTheme} style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer' }} title="Toggle Dark Mode">
                     {darkMode ? '🌞' : '🌙'}
                 </button>
@@ -255,7 +206,6 @@ function Dashboard() {
                         </div>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                             <a href={`${API_URL}/backend/lessons/export_reports.php`} target="_blank" rel="noreferrer" className="primary-button" style={{ textDecoration: 'none', background: '#3b82f6', display: 'inline-block' }}>Export CSV 📊</a>
-                            {/* NEW: Admin Theme Toggle */}
                             <button onClick={toggleTheme} style={{ background: 'none', border: 'none', fontSize: '22px', cursor: 'pointer' }} title="Toggle Dark Mode">
                                 {darkMode ? '🌞' : '🌙'}
                             </button>
@@ -292,7 +242,15 @@ function Dashboard() {
                                 {recentBookings.length === 0 ? (<tr><td colSpan="4" style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)' }}>No bookings found.</td></tr>) : (
                                     recentBookings.map((booking) => (
                                         <tr key={booking.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '14px' }}>
-                                            <td style={{ padding: '10px', fontWeight: 'bold', color: 'var(--header-text)' }}>{booking.student_name}</td>
+                                            {/* Added Avatar to Admin Recent Bookings */}
+                                            <td style={{ padding: '10px', fontWeight: 'bold', color: 'var(--header-text)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                <div style={{ width: '30px', height: '30px', borderRadius: '50%', overflow: 'hidden', background: 'var(--border-color)', flexShrink: 0 }}>
+                                                    {booking.student_avatar ? (
+                                                        <img src={`${API_URL}/backend/uploads/${booking.student_avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                    ) : <div style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '14px' }}>👤</div>}
+                                                </div>
+                                                {booking.student_name}
+                                            </td>
                                             <td style={{ padding: '10px', color: '#16a36a', fontWeight: 'bold' }}>{booking.instructor_name}</td>
                                             <td style={{ padding: '10px', color: 'var(--text-muted)' }}>{new Date(booking.lesson_date).toLocaleDateString()} at {new Date(booking.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
                                             <td style={{ padding: '10px' }}><span style={{ background: booking.status === 'Completed' ? '#e0f2fe' : '#dcfce7', color: booking.status === 'Completed' ? '#0284c7' : '#16a34a', padding: '3px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold' }}>{booking.status}</span></td>
@@ -326,24 +284,38 @@ function Dashboard() {
                         <div className="modal-content" style={{ maxWidth: '500px' }}>
                             <h3>Complete Lesson</h3>
                             <p>What skills did you teach <strong>{lessonToComplete.student_name}</strong> in this lesson?</p>
-
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', textAlign: 'left', margin: '20px 0' }}>
                                 {SKILLS_LIST.map(skill => (
                                     <label key={skill} style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '10px', background: selectedSkills.includes(skill) ? '#dcfce7' : 'var(--bg-main)', borderRadius: '8px', border: `1px solid ${selectedSkills.includes(skill) ? '#16a36a' : 'var(--border-color)'}` }}>
-                                        <input
-                                            type="checkbox"
-                                            checked={selectedSkills.includes(skill)}
-                                            onChange={() => toggleSkill(skill)}
-                                            style={{ width: '18px', height: '18px', accentColor: '#16a36a' }}
-                                        />
+                                        <input type="checkbox" checked={selectedSkills.includes(skill)} onChange={() => toggleSkill(skill)} style={{ width: '18px', height: '18px', accentColor: '#16a36a' }} />
                                         <span style={{ fontWeight: 'bold', color: selectedSkills.includes(skill) ? '#16a36a' : 'var(--text-main)' }}>{skill}</span>
                                     </label>
                                 ))}
                             </div>
-
                             <div className="modal-actions">
                                 <button className="btn-secondary" onClick={() => setLessonToComplete(null)}>Cancel</button>
                                 <button className="primary-button" onClick={submitCompleteLesson}>Save & Complete</button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {/* Medical Info Modal */}
+                {studentToView && (
+                    <div className="modal-overlay">
+                        <div className="modal-content" style={{ textAlign: 'left' }}>
+                            <h3 style={{ textAlign: 'center', marginBottom: '20px' }}>🚑 Medical Profile: {studentToView.student_name}</h3>
+                            <div style={{ background: 'var(--bg-main)', padding: '15px', borderRadius: '8px', marginBottom: '15px', border: '1px solid var(--border-color)' }}>
+                                <p style={{ margin: '0 0 10px 0', color: 'var(--text-main)' }}><strong>Blood Type:</strong> {studentToView.blood_type || 'Unknown'}</p>
+                                <p style={{ margin: 0, color: 'var(--text-main)' }}><strong>Conditions/Allergies:</strong><br/> {studentToView.medical_conditions || 'None reported'}</p>
+                            </div>
+                            <div style={{ background: '#fef2f2', padding: '15px', borderRadius: '8px', border: '1px solid #fecaca' }}>
+                                <h4 style={{ color: '#dc2626', margin: '0 0 10px 0', fontSize: '14px' }}>IN CASE OF EMERGENCY:</h4>
+                                <p style={{ margin: '0 0 5px 0', color: '#7f1d1d' }}><strong>Contact:</strong> {studentToView.emergency_contact_name || 'Not provided'}</p>
+                                <p style={{ margin: 0, color: '#7f1d1d' }}><strong>Phone:</strong> {studentToView.emergency_contact_phone || 'Not provided'}</p>
+                            </div>
+                            <div className="modal-actions" style={{ marginTop: '20px' }}>
+                                <button className="primary-button" onClick={() => setStudentToView(null)}>Close</button>
                             </div>
                         </div>
                     </div>
@@ -370,7 +342,18 @@ function Dashboard() {
                                     {upcomingLessons.map((lesson) => (
                                         <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                             <div>
-                                                <strong style={{ color: '#16a36a' }}>{lesson.student_name}</strong><br/>
+                                                {/* Added Avatar to Instructor Upcoming Lessons */}
+                                                <strong style={{ color: '#16a36a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <div style={{ width: '30px', height: '30px', borderRadius: '50%', overflow: 'hidden', background: 'var(--border-color)', flexShrink: 0 }}>
+                                                        {lesson.student_avatar ? (
+                                                            <img src={`${API_URL}/backend/uploads/${lesson.student_avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                        ) : <div style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '14px' }}>👤</div>}
+                                                    </div>
+                                                    {lesson.student_name}
+                                                    <button onClick={() => setStudentToView(lesson)} style={{ background: '#fee2e2', color: '#ef4444', border: 'none', padding: '2px 8px', borderRadius: '10px', fontSize: '10px', cursor: 'pointer', fontWeight: 'bold' }}>
+                                                        🚑 Medical Info
+                                                    </button>
+                                                </strong>
                                                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{new Date(lesson.lesson_date).toLocaleDateString()} at {new Date(lesson.lesson_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                             </div>
                                             <button onClick={() => handleCompleteClick(lesson)} className="btn-secondary" style={{ padding: '5px 10px', fontSize: '12px' }}>Complete</button>
@@ -390,7 +373,15 @@ function Dashboard() {
                                         <li key={lesson.id} style={{ marginBottom: '10px', paddingBottom: '10px', borderBottom: '1px solid var(--border-color)' }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                                 <div>
-                                                    <strong style={{ color: 'var(--header-text)' }}>{lesson.student_name}</strong><br/>
+                                                    {/* Added Avatar to Instructor Teaching History */}
+                                                    <strong style={{ color: 'var(--header-text)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                        <div style={{ width: '25px', height: '25px', borderRadius: '50%', overflow: 'hidden', background: 'var(--border-color)', flexShrink: 0 }}>
+                                                            {lesson.student_avatar ? (
+                                                                <img src={`${API_URL}/backend/uploads/${lesson.student_avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                            ) : <div style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '12px' }}>👤</div>}
+                                                        </div>
+                                                        {lesson.student_name}
+                                                    </strong>
                                                     <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{new Date(lesson.lesson_date).toLocaleDateString()}</span>
                                                     {lesson.skills_taught && (
                                                         <div style={{ marginTop: '5px', display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
@@ -459,7 +450,6 @@ function Dashboard() {
     const completedLessons = lessons.filter(l => l.status === 'Completed').length;
     const progressPercentage = totalLessons === 0 ? 0 : Math.round((completedLessons / totalLessons) * 100);
 
-    // Calculate skills mastered
     const allSkills = lessons.filter(l => l.status === 'Completed' && l.skills_taught).flatMap(l => l.skills_taught.split(', '));
     const uniqueSkillsMastered = [...new Set(allSkills)];
     const skillsPercentage = Math.round((uniqueSkillsMastered.length / SKILLS_LIST.length) * 100);

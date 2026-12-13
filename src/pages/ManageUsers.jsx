@@ -5,12 +5,13 @@ import LoadingSpinner from '../components/LoadingSpinner';
 
 function ManageUsers() {
     const [users, setUsers] = useState([]);
-    const [searchTerm, setSearchTerm] = useState(''); // NEW: Search state
+    const [searchTerm, setSearchTerm] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [toast, setToast] = useState(null);
     const [userToDelete, setUserToDelete] = useState(null);
     const [currentUser, setCurrentUser] = useState(null);
     const navigate = useNavigate();
+    const API_URL = import.meta.env.VITE_API_URL || '';
 
     useEffect(() => {
         const storedUser = localStorage.getItem('user');
@@ -28,7 +29,7 @@ function ManageUsers() {
     }, [navigate]);
 
     const fetchUsers = () => {
-        fetch('http://localhost/smartdrive/backend/auth/get_all_users.php')
+        fetch(`${API_URL}/backend/auth/get_all_users.php`)
             .then(res => res.json())
             .then(data => {
                 if (data.status === 'success') setUsers(data.users);
@@ -44,7 +45,7 @@ function ManageUsers() {
         }
 
         try {
-            const response = await fetch('http://localhost/smartdrive/backend/auth/update_user_role.php', {
+            const response = await fetch(`${API_URL}/backend/auth/update_user_role.php`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: userId, role: newRole })
@@ -66,7 +67,7 @@ function ManageUsers() {
         if (!userToDelete) return;
 
         try {
-            const response = await fetch('http://localhost/smartdrive/backend/auth/delete_user.php', {
+            const response = await fetch(`${API_URL}/backend/auth/delete_user.php`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: userToDelete.id })
@@ -88,7 +89,6 @@ function ManageUsers() {
 
     if (isLoading) return <LoadingSpinner />;
 
-    // NEW: Filter the users based on the search term
     const filteredUsers = users.filter(u =>
         u.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         u.email.toLowerCase().includes(searchTerm.toLowerCase())
@@ -116,6 +116,8 @@ function ManageUsers() {
                 <div className="sidebar-nav">
                     <Link to="/dashboard">Admin Overview</Link>
                     <Link to="/manage-users" className="active">Manage Users</Link>
+                    <Link to="/manage-documents">Student Docs 📄</Link>
+                    <Link to="/manage-fleet">Manage Fleet 🚗</Link>
                     <Link to="/settings">Settings</Link>
                 </div>
             </div>
@@ -124,35 +126,27 @@ function ManageUsers() {
                 <div className="dashboard-header">
                     <div>
                         <h1>Manage Users 👥</h1>
-                        <p style={{ color: '#64748b', marginTop: '5px' }}>View, promote, or remove registered accounts.</p>
+                        <p style={{ color: 'var(--text-muted)', marginTop: '5px' }}>View, promote, or remove registered accounts.</p>
                     </div>
                 </div>
 
                 <div className="dash-card" style={{ overflowX: 'auto' }}>
 
-                    {/* NEW: Search Bar */}
                     <div style={{ marginBottom: '20px' }}>
                         <input
                             type="text"
                             placeholder="🔍 Search by name or email..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            style={{
-                                width: '100%',
-                                maxWidth: '400px',
-                                padding: '12px 16px',
-                                borderRadius: '8px',
-                                border: '1px solid #cbd5e1',
-                                fontSize: '15px'
-                            }}
+                            style={{ width: '100%', maxWidth: '400px', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--input-border)', background: 'var(--input-bg)', color: 'var(--text-main)', fontSize: '15px' }}
                         />
                     </div>
 
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                         <thead>
-                        <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b', fontSize: '14px' }}>
+                        <tr style={{ borderBottom: '2px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '14px' }}>
                             <th style={{ padding: '15px 10px' }}>ID</th>
-                            <th style={{ padding: '15px 10px' }}>Name</th>
+                            <th style={{ padding: '15px 10px' }}>User</th>
                             <th style={{ padding: '15px 10px' }}>Email</th>
                             <th style={{ padding: '15px 10px' }}>Role</th>
                             <th style={{ padding: '15px 10px' }}>Change Role</th>
@@ -161,47 +155,37 @@ function ManageUsers() {
                         </thead>
                         <tbody>
                         {filteredUsers.length === 0 ? (
-                            <tr>
-                                <td colSpan="6" style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>No users found matching "{searchTerm}"</td>
-                            </tr>
+                            <tr><td colSpan="6" style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)' }}>No users found matching "{searchTerm}"</td></tr>
                         ) : (
                             filteredUsers.map((u) => (
-                                <tr key={u.id} style={{ borderBottom: '1px solid #e2e8f0', fontSize: '14px' }}>
-                                    <td style={{ padding: '15px 10px', color: '#64748b' }}>#{u.id}</td>
-                                    <td style={{ padding: '15px 10px', fontWeight: 'bold', color: '#123b70' }}>{u.name} {u.id === currentUser.id && "(You)"}</td>
-                                    <td style={{ padding: '15px 10px', color: '#64748b' }}>{u.email}</td>
+                                <tr key={u.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '14px' }}>
+                                    <td style={{ padding: '15px 10px', color: 'var(--text-muted)' }}>#{u.id}</td>
+
+                                    {/* Added Avatar to Manage Users */}
+                                    <td style={{ padding: '15px 10px', fontWeight: 'bold', color: 'var(--header-text)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                        <div style={{ width: '35px', height: '35px', borderRadius: '50%', overflow: 'hidden', background: 'var(--border-color)', flexShrink: 0 }}>
+                                            {u.avatar ? (
+                                                <img src={`${API_URL}/backend/uploads/${u.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                            ) : <div style={{ width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '16px' }}>👤</div>}
+                                        </div>
+                                        {u.name} {u.id === currentUser.id && "(You)"}
+                                    </td>
+
+                                    <td style={{ padding: '15px 10px', color: 'var(--text-muted)' }}>{u.email}</td>
                                     <td style={{ padding: '15px 10px' }}>
-                                            <span style={{
-                                                background: u.role === 'admin' ? '#fef08a' : u.role === 'instructor' ? '#dcfce7' : '#e0f2fe',
-                                                color: u.role === 'admin' ? '#854d0e' : u.role === 'instructor' ? '#16a34a' : '#0284c7',
-                                                padding: '5px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 'bold', textTransform: 'capitalize'
-                                            }}>
+                                            <span style={{ background: u.role === 'admin' ? '#fef08a' : u.role === 'instructor' ? '#dcfce7' : '#e0f2fe', color: u.role === 'admin' ? '#854d0e' : u.role === 'instructor' ? '#16a34a' : '#0284c7', padding: '5px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 'bold', textTransform: 'capitalize' }}>
                                                 {u.role}
                                             </span>
                                     </td>
                                     <td style={{ padding: '15px 10px' }}>
-                                        <select
-                                            value={u.role}
-                                            onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                                            disabled={u.id === currentUser.id}
-                                            style={{ padding: '5px', borderRadius: '5px', border: '1px solid #cbd5e1', cursor: u.id === currentUser.id ? 'not-allowed' : 'pointer' }}
-                                        >
+                                        <select value={u.role} onChange={(e) => handleRoleChange(u.id, e.target.value)} disabled={u.id === currentUser.id} style={{ padding: '5px', borderRadius: '5px', border: '1px solid var(--input-border)', background: 'var(--input-bg)', color: 'var(--text-main)', cursor: u.id === currentUser.id ? 'not-allowed' : 'pointer' }}>
                                             <option value="student">Student</option>
                                             <option value="instructor">Instructor</option>
                                             <option value="admin">Admin</option>
                                         </select>
                                     </td>
                                     <td style={{ padding: '15px 10px' }}>
-                                        <button
-                                            onClick={() => setUserToDelete(u)}
-                                            disabled={u.id === currentUser.id}
-                                            style={{
-                                                background: u.id === currentUser.id ? '#e2e8f0' : '#ef4444',
-                                                color: u.id === currentUser.id ? '#94a3b8' : 'white',
-                                                border: 'none', padding: '6px 12px', borderRadius: '5px',
-                                                cursor: u.id === currentUser.id ? 'not-allowed' : 'pointer', fontSize: '12px'
-                                            }}
-                                        >
+                                        <button onClick={() => setUserToDelete(u)} disabled={u.id === currentUser.id} style={{ background: u.id === currentUser.id ? 'var(--border-color)' : '#ef4444', color: u.id === currentUser.id ? 'var(--text-muted)' : 'white', border: 'none', padding: '6px 12px', borderRadius: '5px', cursor: u.id === currentUser.id ? 'not-allowed' : 'pointer', fontSize: '12px' }}>
                                             Delete
                                         </button>
                                     </td>

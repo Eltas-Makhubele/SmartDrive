@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -13,10 +14,20 @@ import LearnerPrep from './pages/LearnerPrep';
 import MockTest from './pages/MockTest';
 import ManageDocuments from './pages/ManageDocuments';
 import ManageFleet from './pages/ManageFleet';
-import AIChatWidget from './components/AIChatWidget'; // NEW: Import the AI Assistant
+import AIChatWidget from './components/AIChatWidget';
 import './App.css';
 
 function App() {
+    // NEW: Apply dark mode globally on app load
+    useEffect(() => {
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            document.body.setAttribute('data-theme', 'dark');
+        } else {
+            document.body.removeAttribute('data-theme');
+        }
+    }, []);
+
     return (
         <>
             <Routes>
@@ -36,7 +47,6 @@ function App() {
                 <Route path="/manage-fleet" element={<ManageFleet />} />
             </Routes>
 
-            {/* NEW: The AI Assistant widget floats on top of every page */}
             <AIChatWidget />
         </>
     );

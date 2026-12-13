@@ -79,7 +79,6 @@ function BookLesson() {
         return true;
     });
 
-    // Get details of the selected instructor to show the profile card
     const selectedInstructorDetails = instructors.find(i => i.name === selectedInstructor);
 
     return (
@@ -103,7 +102,7 @@ function BookLesson() {
                     <Link to="/dashboard" className="back-home" style={{ marginTop: 0 }}>← Back to Dashboard</Link>
                 </div>
 
-                <div className="login-card" style={{ margin: '0 auto', maxWidth: '600px', textAlign: 'left' }}>
+                <div className="login-card" style={{ margin: '0 auto', maxWidth: '600px', textAlign: 'left', background: 'var(--bg-card)' }}>
                     <form onSubmit={handleBooking}>
                         <div style={{ display: 'flex', gap: '15px' }}>
                             <div className="form-group" style={{ flex: 1 }}>
@@ -131,36 +130,37 @@ function BookLesson() {
                             </select>
                         </div>
 
-                        {/* Instructor Profile Card Preview */}
                         {selectedInstructorDetails && (
-                            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '15px', marginBottom: '20px', display: 'flex', gap: '15px', alignItems: 'center' }}>
-                                <div style={{ width: '60px', height: '60px', borderRadius: '50%', background: '#dcfce7', color: '#16a36a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', flexShrink: 0 }}>
-                                    👨‍🏫
-                                </div>
-                                <div>
-                                    <h4 style={{ margin: '0 0 5px 0', color: '#123b70', fontSize: '16px' }}>{selectedInstructorDetails.name}</h4>
+                            <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '15px', marginBottom: '20px', display: 'flex', gap: '15px', alignItems: 'center' }}>
 
-                                    {/* Vehicle Info (Prioritizes Fleet Vehicle, falls back to manually typed Car Model) */}
+                                {/* Added Instructor Avatar to Book Lesson Profile Card */}
+                                <div style={{ width: '60px', height: '60px', borderRadius: '50%', background: 'var(--border-color)', color: '#16a36a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', flexShrink: 0, overflow: 'hidden' }}>
+                                    {selectedInstructorDetails.avatar ? (
+                                        <img src={`${API_URL}/backend/uploads/${selectedInstructorDetails.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    ) : '👨‍🏫'}
+                                </div>
+
+                                <div>
+                                    <h4 style={{ margin: '0 0 5px 0', color: 'var(--header-text)', fontSize: '16px' }}>{selectedInstructorDetails.name}</h4>
+
                                     {selectedInstructorDetails.make && selectedInstructorDetails.model ? (
-                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#64748b' }}>
+                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: 'var(--text-muted)' }}>
                                             🚗 Will be driving: <strong>{selectedInstructorDetails.make} {selectedInstructorDetails.model}</strong> ({selectedInstructorDetails.registration}) • {selectedInstructorDetails.transmission}
                                         </p>
                                     ) : selectedInstructorDetails.car_model ? (
-                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#64748b' }}>
+                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: 'var(--text-muted)' }}>
                                             🚗 Drives a <strong>{selectedInstructorDetails.car_model}</strong>
                                         </p>
                                     ) : null}
 
-                                    {/* Experience Info */}
                                     {selectedInstructorDetails.experience_years > 0 && (
-                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: '#64748b' }}>
+                                        <p style={{ margin: '0 0 5px 0', fontSize: '13px', color: 'var(--text-muted)' }}>
                                             ⭐ {selectedInstructorDetails.experience_years} years of experience
                                         </p>
                                     )}
 
-                                    {/* Bio Info */}
                                     {selectedInstructorDetails.bio && (
-                                        <p style={{ margin: 0, fontSize: '13px', color: '#475569', fontStyle: 'italic' }}>"{selectedInstructorDetails.bio}"</p>
+                                        <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-main)', fontStyle: 'italic' }}>"{selectedInstructorDetails.bio}"</p>
                                     )}
                                 </div>
                             </div>

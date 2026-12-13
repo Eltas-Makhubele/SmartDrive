@@ -13,8 +13,9 @@ if ($instructor_name) {
     try {
         /** @var PDO $pdo */
 
-        // Added l.user_id AS student_id
-        $query = "SELECT l.id, l.lesson_date, l.end_time, l.status, l.skills_taught, l.user_id AS student_id, u.name AS student_name
+        // Added u.avatar AS student_avatar to the SELECT query
+        $query = "SELECT l.id, l.lesson_date, l.end_time, l.status, l.skills_taught, l.user_id AS student_id,
+                  u.name AS student_name, u.avatar AS student_avatar, u.blood_type, u.medical_conditions, u.emergency_contact_name, u.emergency_contact_phone
                   FROM lessons l
                   JOIN users u ON l.user_id = u.id
                   WHERE l.instructor_name = :instructor_name

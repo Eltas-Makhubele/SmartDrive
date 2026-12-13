@@ -10,7 +10,6 @@ require_once '../config/database.php';
 try {
     /** @var PDO $pdo */
 
-    // 1. Get general stats
     $stmt = $pdo->query("SELECT COUNT(*) as total FROM users WHERE role = 'student'");
     $totalStudents = $stmt->fetch()['total'];
 
@@ -20,19 +19,17 @@ try {
     $stmt = $pdo->query("SELECT COUNT(*) as total FROM lessons");
     $totalLessons = $stmt->fetch()['total'];
 
-    // 2. Get total revenue
     $revenueStmt = $pdo->query("SELECT SUM(price) as total FROM lessons");
     $totalRevenue = $revenueStmt->fetch()['total'] ?: 0;
 
-    // 3. Get recent bookings
-    $query = "SELECT l.id, l.lesson_date, l.status, u.name AS student_name, l.instructor_name
+    // ADDED u.avatar AS student_avatar
+    $query = "SELECT l.id, l.lesson_date, l.status, u.name AS student_name, u.avatar AS student_avatar, l.instructor_name
               FROM lessons l
               JOIN users u ON l.user_id = u.id
               ORDER BY l.lesson_date DESC LIMIT 10";
     $stmt = $pdo->query($query);
     $recentBookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // 4. Get chart data (lessons per instructor)
     $chartQuery = "SELECT instructor_name, COUNT(*) as bookings FROM lessons GROUP BY instructor_name";
     $stmt = $pdo->query($chartQuery);
     $chartData = $stmt->fetchAll(PDO::FETCH_ASSOC);

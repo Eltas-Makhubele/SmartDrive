@@ -81,6 +81,24 @@ function ManageFleet() {
         } catch (err) { setToast({ message: "Server error.", type: "error" }); }
     };
 
+    // NEW: Handle Status Toggle
+    const handleStatusChange = async (vehicleId, newStatus) => {
+        try {
+            const response = await fetch(`${API_URL}/backend/lessons/update_vehicle_status.php`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vehicle_id: vehicleId, status: newStatus })
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+                setToast({ message: `Vehicle marked as ${newStatus}!`, type: "success" });
+                fetchVehicles(); // Refresh the list
+            } else {
+                setToast({ message: result.message, type: "error" });
+            }
+        } catch (err) { setToast({ message: "Server error.", type: "error" }); }
+    };
+
     const confirmDelete = async () => {
         if (!vehicleToDelete) return;
         try {
@@ -131,7 +149,7 @@ function ManageFleet() {
             <div className="dashboard-content">
                 <div className="dashboard-header">
                     <h1>Vehicle Fleet 🚗</h1>
-                    <p style={{ color: '#64748b', marginTop: '5px' }}>Add cars to your school's fleet and assign them to instructors.</p>
+                    <p style={{ color: 'var(--text-muted)', marginTop: '5px' }}>Add cars to your school's fleet and assign them to instructors.</p>
                 </div>
 
                 {/* Add Vehicle Form */}
@@ -165,28 +183,39 @@ function ManageFleet() {
                 <div className="dash-card" style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                         <thead>
-                        <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b', fontSize: '14px' }}>
+                        <tr style={{ borderBottom: '2px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '14px' }}>
                             <th style={{ padding: '15px 10px' }}>Vehicle</th>
                             <th style={{ padding: '15px 10px' }}>Registration</th>
-                            <th style={{ padding: '15px 10px' }}>Transmission</th>
+                            <th style={{ padding: '15px 10px' }}>Status</th>
                             <th style={{ padding: '15px 10px' }}>Assigned Instructor</th>
                             <th style={{ padding: '15px 10px' }}>Actions</th>
                         </tr>
                         </thead>
                         <tbody>
                         {vehicles.length === 0 ? (
-                            <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>No vehicles in the fleet yet.</td></tr>
+                            <tr><td colSpan="5" style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)' }}>No vehicles in the fleet yet.</td></tr>
                         ) : (
                             vehicles.map(v => (
-                                <tr key={v.id} style={{ borderBottom: '1px solid #e2e8f0', fontSize: '14px' }}>
-                                    <td style={{ padding: '15px 10px', fontWeight: 'bold', color: '#123b70' }}>{v.make} {v.model}</td>
+                                <tr key={v.id} style={{ borderBottom: '1px solid var(--border-color)', fontSize: '14px' }}>
+                                    <td style={{ padding: '15px 10px', fontWeight: 'bold', color: 'var(--header-text)' }}>{v.make} {v.model}</td>
                                     <td style={{ padding: '15px 10px' }}>{v.registration}</td>
-                                    <td style={{ padding: '15px 10px' }}>{v.transmission}</td>
+
+                                    {/* NEW: Status Badge */}
+                                    <td style={{ padding: '15px 10px' }}>
+                                            <span style={{
+                                                background: v.status === 'Out of Order' ? '#fee2e2' : '#dcfce7',
+                                                color: v.status === 'Out of Order' ? '#dc2626' : '#16a34a',
+                                                padding: '4px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 'bold'
+                                            }}>
+                                                {v.status || 'Available'}
+                                            </span>
+                                    </td>
+
                                     <td style={{ padding: '15px 10px' }}>
                                         <select
                                             value={v.assigned_instructor_id || ''}
                                             onChange={(e) => handleAssign(v.id, e.target.value)}
-                                            style={{ padding: '6px', borderRadius: '5px', border: '1px solid #cbd5e1' }}
+                                            style={{ padding: '6px', borderRadius: '5px', border: '1px solid var(--input-border)', background: 'var(--input-bg)', color: 'var(--text-main)' }}
                                         >
                                             <option value="">-- Unassigned --</option>
                                             {instructors.map(inst => (
@@ -194,7 +223,19 @@ function ManageFleet() {
                                             ))}
                                         </select>
                                     </td>
-                                    <td style={{ padding: '15px 10px' }}>
+                                    <td style={{ padding: '15px 10px', display: 'flex', gap: '10px' }}>
+
+                                        {/* NEW: Status Toggle Button */}
+                                        <button
+                                            onClick={() => handleStatusChange(v.id, v.status === 'Out of Order' ? 'Available' : 'Out of Order')}
+                                            style={{
+                                                background: v.status === 'Out of Order' ? '#16a36a' : '#f59e0b',
+                                                color: 'white', border: 'none', padding: '6px 12px', borderRadius: '5px', cursor: 'pointer', fontSize: '12px'
+                                            }}
+                                        >
+                                            {v.status === 'Out of Order' ? 'Mark as Fixed' : 'Report Broken'}
+                                        </button>
+
                                         <button
                                             onClick={() => setVehicleToDelete(v)}
                                             style={{ background: '#ef4444', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '5px', cursor: 'pointer', fontSize: '12px' }}
