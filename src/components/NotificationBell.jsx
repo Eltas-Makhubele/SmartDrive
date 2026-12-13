@@ -23,21 +23,34 @@ function NotificationBell({ userId, API_URL }) {
     // Use Number() to guarantee we are comparing a number, not a string
     const unreadCount = notifications.filter(n => Number(n.is_read) === 0).length;
 
-    const handleToggle = () => {
+    const handleToggle = async () => {
         const isOpening = !isOpen;
         setIsOpen(isOpening);
 
         // If opening the dropdown and there are unread notifications
         if (isOpening && unreadCount > 0) {
-            // 1. OPTIMISTIC UI UPDATE: Instantly mark as read in React state
+            // 1. OPTIMISTIC UI: Instantly hide the badge
             setNotifications(prev => prev.map(n => ({ ...n, is_read: 1 })));
 
-            // 2. Send the request to the backend in the background
-            fetch(`${API_URL}/backend/auth/mark_notifications_read.php`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ user_id: userId })
-            }).catch(err => console.error("Error marking notifications as read:", err));
+            // 2. Sync with the database
+            try {
+                const response = await fetch(`${API_URL}/backend/auth/mark_notifications_read.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const result = await response.json();
+
+                if (result.status !== 'success') {
+                    console.error("Failed to mark as read:", result.message);
+                    // If it fails, fetch the real state from the DB to revert the UI
+                    fetchNotifications();
+                }
+            } catch (err) {
+                console.error("Error connecting to server:", err);
+                // If it fails, fetch the real state from the DB to revert the UI
+                fetchNotifications();
+            }
         }
     };
 
@@ -62,22 +75,22 @@ function NotificationBell({ userId, API_URL }) {
             </button>
 
             {isOpen && (
-                <div style={{ position: 'absolute', top: '40px', right: '0', width: '300px', background: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 1000, maxHeight: '300px', overflowY: 'auto' }}>
-                    <div style={{ padding: '10px', borderBottom: '1px solid #e2e8f0', fontWeight: 'bold', color: '#123b70' }}>Notifications</div>
+                <div style={{ position: 'absolute', top: '40px', right: '0', width: '300px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', zIndex: 1000, maxHeight: '300px', overflowY: 'auto' }}>
+                    <div style={{ padding: '10px', borderBottom: '1px solid var(--border-color)', fontWeight: 'bold', color: 'var(--header-text)' }}>Notifications</div>
                     {notifications.length === 0 ? (
-                        <div style={{ padding: '15px', textAlign: 'center', color: '#64748b', fontSize: '14px' }}>No notifications.</div>
+                        <div style={{ padding: '15px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>No notifications.</div>
                     ) : (
                         <ul style={{ listStyleType: 'none', padding: 0, margin: 0 }}>
                             {notifications.map(n => (
                                 <li key={n.id} style={{
                                     padding: '10px 15px',
-                                    borderBottom: '1px solid #f1f5f9',
+                                    borderBottom: '1px solid var(--border-color)',
                                     fontSize: '13px',
-                                    background: Number(n.is_read) === 1 ? 'white' : '#eff6ff',
-                                    color: '#334155'
+                                    background: Number(n.is_read) === 1 ? 'var(--bg-card)' : 'var(--bg-main)',
+                                    color: 'var(--text-main)'
                                 }}>
                                     {n.message}
-                                    <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
+                                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
                                         {new Date(n.created_at).toLocaleString()}
                                     </div>
                                 </li>

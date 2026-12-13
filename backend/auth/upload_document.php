@@ -11,17 +11,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { exit(0); }
 
 require_once '../config/database.php';
 
-// Create a log file to catch hidden errors
-$logFile = __DIR__ . '/upload_debug.log';
-file_put_contents($logFile, "--- New Upload Attempt: " . date('Y-m-d H:i:s') . " ---\n", FILE_APPEND);
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user_id = isset($_POST['user_id']) ? $_POST['user_id'] : null;
     $doc_type = isset($_POST['doc_type']) ? $_POST['doc_type'] : null;
 
     if (!$user_id || !$doc_type) {
-        file_put_contents($logFile, "Missing user_id or doc_type\n", FILE_APPEND);
-        echo json_encode(["status" => "error", "message" => "Missing data."]);
+        echo json_encode(["status" => "error", "message" => "User ID and Document Type are required."]);
         exit;
     }
 
@@ -35,24 +30,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (in_array($fileExtension, $allowedfileExtensions)) {
             $newFileName = 'doc_' . $user_id . '_' . time() . '.' . $fileExtension;
 
-            // The absolute safest path
-            $uploadFileDir = realpath(__DIR__ . '/../') . '/uploads/documents/';
-
-            file_put_contents($logFile, "Target Directory: $uploadFileDir\n", FILE_APPEND);
+            $uploadFileDir = __DIR__ . '/../uploads/documents/';
 
             if (!is_dir($uploadFileDir)) {
-                file_put_contents($logFile, "Directory does not exist. Attempting to create...\n", FILE_APPEND);
-                if (!mkdir($uploadFileDir, 0777, true)) {
-                    file_put_contents($logFile, "FAILED to create directory.\n", FILE_APPEND);
-                }
+                mkdir($uploadFileDir, 0777, true);
             }
 
             $dest_path = $uploadFileDir . $newFileName;
 
             if(move_uploaded_file($fileTmpPath, $dest_path)) {
-                file_put_contents($logFile, "File moved successfully to: $dest_path\n", FILE_APPEND);
                 try {
                     /** @var PDO $pdo */
+
+                    // 1. Insert the document into the database
                     $query = "INSERT INTO learner_documents (user_id, doc_type, file_name) VALUES (:user_id, :doc_type, :file_name)";
                     $stmt = $pdo->prepare($query);
                     $stmt->bindParam(':user_id', $user_id);
@@ -60,27 +50,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->bindParam(':file_name', $newFileName);
 
                     if ($stmt->execute()) {
-                        file_put_contents($logFile, "Database insert successful.\n", FILE_APPEND);
+
+                        // 2. NEW: Fetch the student's name to put in the notification
+                        $userStmt = $pdo->prepare("SELECT name FROM users WHERE id = :id");
+                        $userStmt->execute([':id' => $user_id]);
+                        $student = $userStmt->fetch(PDO::FETCH_ASSOC);
+                        $studentName = $student ? $student['name'] : 'A student';
+
+                        // 3. NEW: Find all Admins to notify them
+                        $adminStmt = $pdo->query("SELECT id FROM users WHERE role = 'admin'");
+                        $admins = $adminStmt->fetchAll(PDO::FETCH_ASSOC);
+
+                        // 4. NEW: Send a notification to each Admin
+                        if (count($admins) > 0) {
+                            $notifQuery = "INSERT INTO notifications (user_id, message) VALUES (:admin_id, :message)";
+                            $notifStmt = $pdo->prepare($notifQuery);
+
+                            $message = "New document uploaded: " . $studentName . " uploaded their " . $doc_type . " for review.";
+
+                            foreach ($admins as $admin) {
+                                $notifStmt->execute([
+                                    ':admin_id' => $admin['id'],
+                                    ':message' => $message
+                                ]);
+                            }
+                        }
+
                         echo json_encode(["status" => "success", "message" => "Document uploaded successfully!"]);
                     } else {
-                        file_put_contents($logFile, "Database execute failed.\n", FILE_APPEND);
-                        echo json_encode(["status" => "error", "message" => "Database error."]);
+                        echo json_encode(["status" => "error", "message" => "Failed to save document to database."]);
                     }
                 } catch (PDOException $e) {
-                    file_put_contents($logFile, "PDO Exception: " . $e->getMessage() . "\n", FILE_APPEND);
-                    echo json_encode(["status" => "error", "message" => "Database exception."]);
+                    echo json_encode(["status" => "error", "message" => "Database error: " . $e->getMessage()]);
                 }
             } else {
-                file_put_contents($logFile, "FAILED move_uploaded_file. Check folder permissions.\n", FILE_APPEND);
-                echo json_encode(["status" => "error", "message" => "Error moving file. Check permissions."]);
+                echo json_encode(["status" => "error", "message" => "Error moving uploaded file. Check folder permissions."]);
             }
         } else {
-            file_put_contents($logFile, "Invalid file type: $fileExtension\n", FILE_APPEND);
-            echo json_encode(["status" => "error", "message" => "Invalid file type."]);
+            echo json_encode(["status" => "error", "message" => "Invalid file type. Only JPG, PNG, and PDF are allowed."]);
         }
     } else {
         $errorMsg = isset($_FILES['document']) ? $_FILES['document']['error'] : 'No file sent';
-        file_put_contents($logFile, "Upload Error Code: $errorMsg\n", FILE_APPEND);
         echo json_encode(["status" => "error", "message" => "Upload error code: " . $errorMsg]);
     }
 }
