@@ -79,6 +79,14 @@ function BookLesson() {
         return true;
     });
 
+    // Sort so the preferred instructor is at the top
+    const sortedInstructors = [...availableInstructors].sort((a, b) => {
+        const prefId = user?.preferred_instructor_id;
+        if (String(a.id) === String(prefId)) return -1;
+        if (String(b.id) === String(prefId)) return 1;
+        return 0;
+    });
+
     const selectedInstructorDetails = instructors.find(i => i.name === selectedInstructor);
 
     return (
@@ -122,10 +130,14 @@ function BookLesson() {
                             <label>Select Instructor</label>
                             <select value={selectedInstructor} onChange={(e) => setSelectedInstructor(e.target.value)} required disabled={!date}>
                                 <option value="">{date ? "-- Choose an instructor --" : "Please select a date first"}</option>
-                                {availableInstructors.length === 0 && date ? (
+                                {sortedInstructors.length === 0 && date ? (
                                     <option value="" disabled>No instructors available on this day.</option>
                                 ) : (
-                                    availableInstructors.map((inst) => <option key={inst.id} value={inst.name}>{inst.name}</option>)
+                                    sortedInstructors.map((inst) => (
+                                        <option key={inst.id} value={inst.name}>
+                                            {String(inst.id) === String(user?.preferred_instructor_id) ? '⭐ ' : ''}{inst.name}
+                                        </option>
+                                    ))
                                 )}
                             </select>
                         </div>
@@ -133,7 +145,6 @@ function BookLesson() {
                         {selectedInstructorDetails && (
                             <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '15px', marginBottom: '20px', display: 'flex', gap: '15px', alignItems: 'center' }}>
 
-                                {/* Added Instructor Avatar to Book Lesson Profile Card */}
                                 <div style={{ width: '60px', height: '60px', borderRadius: '50%', background: 'var(--border-color)', color: '#16a36a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '24px', flexShrink: 0, overflow: 'hidden' }}>
                                     {selectedInstructorDetails.avatar ? (
                                         <img src={`${API_URL}/backend/uploads/${selectedInstructorDetails.avatar}`} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

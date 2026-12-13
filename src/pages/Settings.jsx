@@ -21,6 +21,10 @@ function Settings() {
     const [emergencyContactName, setEmergencyContactName] = useState('');
     const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
 
+    // NEW: Preferred Instructor states
+    const [preferredInstructor, setPreferredInstructor] = useState('');
+    const [instructorsList, setInstructorsList] = useState([]);
+
     // Time Off states
     const [timeOffList, setTimeOffList] = useState([]);
     const [newTimeOffDate, setNewTimeOffDate] = useState('');
@@ -63,6 +67,13 @@ function Settings() {
                 setMedicalConditions(parsedUser.medical_conditions || '');
                 setEmergencyContactName(parsedUser.emergency_contact_name || '');
                 setEmergencyContactPhone(parsedUser.emergency_contact_phone || '');
+                setPreferredInstructor(parsedUser.preferred_instructor_id || '');
+
+                // Fetch instructors for the preferred dropdown
+                fetch(`${API_URL}/backend/lessons/get_instructors.php`)
+                    .then(res => res.json())
+                    .then(data => { if (data.status === 'success') setInstructorsList(data.instructors); })
+                    .catch(err => console.error(err));
             }
         } else {
             navigate('/login');
@@ -159,7 +170,6 @@ function Settings() {
         }
     };
 
-    // NEW: Remove Avatar Handler
     const handleRemoveAvatar = async () => {
         if (!window.confirm("Are you sure you want to remove your profile picture?")) return;
 
@@ -202,6 +212,7 @@ function Settings() {
                 payload.medical_conditions = medicalConditions;
                 payload.emergency_contact_name = emergencyContactName;
                 payload.emergency_contact_phone = emergencyContactPhone;
+                payload.preferred_instructor_id = preferredInstructor;
             }
 
             const response = await fetch(`${API_URL}/backend/auth/update_profile.php`, {
@@ -374,6 +385,19 @@ function Settings() {
 
                         {user.role === 'student' && (
                             <>
+                                {/* NEW: PREFERENCES SECTION */}
+                                <h3 style={{ fontSize: '18px', color: 'var(--header-text)', marginTop: '30px', marginBottom: '20px' }}>Preferences ⭐</h3>
+                                <div className="form-group">
+                                    <label>Preferred Instructor</label>
+                                    <select value={preferredInstructor} onChange={(e) => setPreferredInstructor(e.target.value)}>
+                                        <option value="">No preference</option>
+                                        {instructorsList.map(inst => (
+                                            <option key={inst.id} value={inst.id}>{inst.name}</option>
+                                        ))}
+                                    </select>
+                                    <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '5px' }}>This instructor will be pinned to the top when you book a lesson.</p>
+                                </div>
+
                                 <h3 style={{ fontSize: '18px', color: 'var(--header-text)', marginTop: '30px', marginBottom: '20px' }}>Medical & Emergency Info 🚑</h3>
                                 <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '15px' }}>This info is only visible to your instructor during a lesson.</p>
 
